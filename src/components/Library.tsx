@@ -51,21 +51,21 @@ export function Library({ books, busy, onImport, onOpen, onRemove, onError }: Pr
       <div className="library-heading">
         <div><p className="eyebrow">YOUR READING SPACE</p><h1>Your library</h1>
           <p>Pick up where you left off, or open a book from your device.</p></div>
-        <button className="primary-button" disabled={busy} onClick={() => input.current?.click()}>
-          <span aria-hidden="true">＋</span> Open EPUB
+        <button
+          type="button"
+          className={`drop-zone${dragging ? ' is-dragging' : ''}`}
+          disabled={busy}
+          onClick={() => input.current?.click()}
+          onDragOver={(event) => { event.preventDefault(); if (!busy) setDragging(true) }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(event) => { event.preventDefault(); setDragging(false); if (!busy) acceptFiles(event.dataTransfer.files) }}
+        >
+          <span className="drop-icon" aria-hidden="true">＋</span>
+          <span className="drop-label"><strong>Open EPUB</strong><span>or drop a file here</span></span>
         </button>
       </div>
       <input ref={input} className="visually-hidden" type="file" accept=".epub,application/epub+zip"
         onChange={(event) => { acceptFiles(event.currentTarget.files); event.currentTarget.value = '' }} />
-      <div
-        className={`drop-zone${dragging ? ' is-dragging' : ''}`}
-        onDragOver={(event) => { event.preventDefault(); if (!busy) setDragging(true) }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={(event) => { event.preventDefault(); setDragging(false); if (!busy) acceptFiles(event.dataTransfer.files) }}
-      >
-        <div className="drop-icon" aria-hidden="true">↥</div>
-        <div><strong>Drop an EPUB here</strong><p>Or use Open EPUB to choose a file from your device.</p></div>
-      </div>
       <div className="section-heading"><h2>Books</h2><span>{books.length} {books.length === 1 ? 'book' : 'books'}</span></div>
       {books.length === 0 ? (
         <div className="empty-library"><div aria-hidden="true">▤</div><h3>Your library is empty</h3><p>Open an EPUB to start reading.</p></div>
