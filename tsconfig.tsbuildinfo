@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/archive.ts","./src/content.ts","./src/epub.ts","./src/main.tsx","./src/navigation.ts","./src/position.ts","./src/storage.ts","./src/types.ts","./src/components/library.tsx","./src/components/reader.tsx"],"version":"6.0.3"}

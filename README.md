@@ -1,0 +1,29 @@
+# EPUB Reader
+
+This is an unfinished prototype. Do not deploy it or open untrusted EPUBs:
+the archive-processing safety gate and full browser validation are incomplete.
+See [Edge validation](docs/edge-validation.md).
+
+## Development
+
+Install dependencies with `npm ci`, run locally with `npm run dev`, build with
+`npm run build`, and run unit tests with `npm test`. The build in `dist` uses
+relative asset paths and can be served by a static host at a site root or under
+a path prefix. Opening books requires HTTPS or localhost.
+
+The reader is intended for unprotected EPUB 2 and EPUB 3 files. Open or drop a
+local EPUB to add it to the browser library. Select text and use **Mark passage**
+to save a manual bookmark; this is not Edge's spoken position. Stop Read Aloud
+manually: Edge may continue past a chapter. Full view may read visual material.
+Text-only view omits identified
+tables, figures, and images; some visual material may not be recognized.
+
+Books and bookmarks are stored in IndexedDB for this browser and site origin.
+Clearing browser data, storage eviction, or changing the origin can lose them.
+Keep the original EPUBs: there is no backup or cross-device synchronization.
+Removing a book from the library does not delete the original file.
+
+The app is designed to process books locally, but its no-network safety gate
+has not yet been comprehensively verified. Edge's Read Aloud is a separate
+browser feature; its voice services may send text over the network, depending
+on the selected voice and Edge configuration.
