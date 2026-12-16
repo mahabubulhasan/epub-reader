@@ -276,11 +276,14 @@ describe('chapter navigation', () => {
         book, stored, busy: false, onLibrary: vi.fn(), onChapter: vi.fn(),
         onBookmark, onRemoveBookmark: vi.fn(), onPosition: vi.fn(),
       })))
-      const button = container.querySelector<HTMLButtonElement>('.floating-bookmark button')!
+      const button = container.querySelector<HTMLButtonElement>('.bookmark-button')!
       expect(button.textContent).toBe('Bookmark')
       window.getSelection()!.removeAllRanges()
       await act(async () => button.click())
       expect(container.querySelector('.floating-bookmark [role="status"]')?.textContent).toContain('Select a passage')
+      act(() => container.querySelector<HTMLButtonElement>('[aria-label="Dismiss message"]')!.click())
+      expect(container.querySelector('.floating-bookmark [role="status"]')).toBeNull()
+      expect(container.querySelector('.bookmark-button')).not.toBeNull()
       const paragraph = container.querySelector('.book-content p')!
       const range = document.createRange()
       range.selectNodeContents(paragraph)
@@ -288,6 +291,8 @@ describe('chapter navigation', () => {
       await act(async () => button.click())
       expect(onBookmark).toHaveBeenCalledWith(expect.objectContaining({ chapter: 0, selected: 'First passage' }))
       expect(container.querySelector('.floating-bookmark [role="status"]')?.textContent).toContain('Passage marked')
+      act(() => container.querySelector<HTMLButtonElement>('[aria-label="Dismiss message"]')!.click())
+      expect(container.querySelector('.floating-bookmark [role="status"]')).toBeNull()
     } finally {
       window.getSelection()!.removeAllRanges()
       act(() => root.unmount())

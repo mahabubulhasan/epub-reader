@@ -255,8 +255,15 @@ export function Reader({ book, stored, busy, onLibrary, onChapter, onBookmark, o
         </div>
       </main>
       <div className="floating-bookmark">
-        {message && <p className="notice" role="status">{message}</p>}
-        <button type="button" onClick={() => void mark()} disabled={busy}>Bookmark</button>
+        {message && <div className="notice floating-notice">
+          <span role="status">{message}</span>
+          <button type="button" className="dismiss-notice" onClick={() => setMessage('')} aria-label="Dismiss message">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </button>
+        </div>}
+        <button className="bookmark-button" type="button" onClick={() => void mark()} disabled={busy}>Bookmark</button>
       </div>
     </div>
   )
