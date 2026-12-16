@@ -3,7 +3,7 @@ import { act, createElement, StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, expect, it, vi } from 'vitest'
 import App from '../src/App'
-import { addBook, removeBook } from '../src/storage'
+import { addBook, getBook, removeBook } from '../src/storage'
 import type { OpenBook, StoredBook } from '../src/types'
 
 vi.mock('../src/epub', () => ({ inspectBook: vi.fn() }))
@@ -23,6 +23,7 @@ it('reopens the last chapter and scrolled position after returning to the librar
     frames.set(id, callback)
     return id
   })
+
   vi.spyOn(window, 'cancelAnimationFrame').mockImplementation((id) => { frames.delete(id) })
   const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
   const stored: StoredBook = { id: 'resume', title: 'Resume Book', file: new Blob(['book']), chapter: 0 }
@@ -67,6 +68,49 @@ it('reopens the last chapter and scrolled position after returning to the librar
     act(() => [...frames.values()][0]!(0))
     expect(scroll).toHaveBeenLastCalledWith({ top: 615, behavior: 'instant' })
   } finally {
+    act(() => root.unmount())
+    container.remove()
+    await removeBook(stored.id)
+  }
+})
+
+it('updates the bookmark count and list immediately after saving and removing a passage', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  const stored: StoredBook = { id: 'bookmark-count', title: 'Bookmark Book', file: new Blob(['book']), chapter: 0 }
+  const book: OpenBook = {
+    title: stored.title,
+    sections: [{ path: 'a', content: '<p>Selected passage</p>' }],
+    contents: [{ title: 'First', path: 'a', fragment: '', children: [] }],
+    chapters: [{ title: 'First', startSection: 0, startFragment: '', endSection: 1, endFragment: '' }],
+    resources: new Map(), styles: [], usesFallback: false, warnings: [],
+  }
+  vi.mocked(inspectBook).mockResolvedValue({ id: stored.id, stored, model: book })
+  await addBook(stored)
+  const container = document.createElement('div')
+  document.body.append(container)
+  const root = createRoot(container)
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 40))
+  try {
+    act(() => root.render(createElement(StrictMode, null, createElement(App))))
+    await act(settle)
+    await act(async () => { container.querySelector<HTMLButtonElement>('[aria-label="Open Bookmark Book"]')!.click(); await settle() })
+    expect(container.querySelector('summary')?.textContent).toBe('Bookmarks (0)')
+    const summary = container.querySelector('summary')!
+    // Simulate browser features replacing text nodes without changing their visible text.
+    summary.textContent = summary.textContent
+    const range = document.createRange()
+    range.selectNodeContents(container.querySelector('.book-content p')!)
+    window.getSelection()!.removeAllRanges()
+    window.getSelection()!.addRange(range)
+    await act(async () => { container.querySelector<HTMLButtonElement>('.bookmark-button')!.click(); await settle() })
+    expect((await getBook(stored.id))?.bookmarks).toHaveLength(1)
+    expect(container.querySelector('summary')?.textContent).toBe('Bookmarks (1)')
+    expect(container.querySelector('.bookmarks')?.textContent).toContain('Selected passage')
+    await act(async () => { container.querySelector<HTMLButtonElement>('[aria-label="Remove bookmark 1"]')!.click(); await settle() })
+    expect(container.querySelector('summary')?.textContent).toBe('Bookmarks (0)')
+    expect((await getBook(stored.id))?.bookmarks).toHaveLength(0)
+  } finally {
+    window.getSelection()!.removeAllRanges()
     act(() => root.unmount())
     container.remove()
     await removeBook(stored.id)

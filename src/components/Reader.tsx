@@ -225,7 +225,7 @@ export function Reader({ book, stored, busy, darkMode, onLibrary, onChapter, onB
         </div>
         <div className="reading-body">
           <details className="bookmarks">
-            <summary>Bookmarks ({bookmarks.length})</summary>
+            <summary>{`Bookmarks (${bookmarks.length})`}</summary>
             {bookmarks.length === 0 ? <p>No bookmarks yet.</p> : (
               <ul>
                 {bookmarks.map((bookmark, index) => (
