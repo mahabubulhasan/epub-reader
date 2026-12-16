@@ -9,12 +9,38 @@ function message(error: unknown): string {
   return error instanceof Error ? error.message : String(error)
 }
 
+type Theme = 'light' | 'dark'
+const themeKey = 'epub-reader-theme'
+
 export default function App() {
   const [books, setBooks] = useState<StoredBook[]>([])
   const [active, setActive] = useState<{ stored: StoredBook; model: OpenBook }>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [theme, setTheme] = useState<Theme>('light')
+  const [themeError, setThemeError] = useState('')
   const pendingPositions = useRef<Promise<void>>(Promise.resolve())
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(themeKey)
+      if (saved === 'light' || saved === 'dark') setTheme(saved)
+      else if (saved !== null) setThemeError('The saved appearance preference is invalid; using light mode.')
+    } catch (failure) {
+      setThemeError(`Could not load appearance preference: ${message(failure)}`)
+    }
+  }, [])
+
+  function toggleTheme() {
+    const next = theme === 'light' ? 'dark' : 'light'
+    setTheme(next)
+    try {
+      localStorage.setItem(themeKey, next)
+      setThemeError('')
+    } catch (failure) {
+      setThemeError(`Could not save appearance preference: ${message(failure)}`)
+    }
+  }
 
   useEffect(() => {
     let active = true
@@ -118,13 +144,29 @@ export default function App() {
   }
 
   return (
-    <div className="app">
+    <div className="app" data-theme={theme}>
       <header className="app-header">
         <button className="brand" onClick={() => setActive(undefined)} aria-label="EPUB Reader library">
           <span className="brand-mark" aria-hidden="true">▧</span><span>epub<span className="brand-accent">reader</span></span>
         </button>
-        <div className="header-right"><span className="privacy-indicator"><i /> Stored in this browser</span><span className="profile-mark" aria-hidden="true">R</span></div>
+        <div className="header-right">
+          <span className="privacy-indicator"><i /> Stored in this browser</span>
+          <button className="theme-toggle" type="button" aria-label="Dark mode" aria-pressed={theme === 'dark'} onClick={toggleTheme}>
+            {theme === 'dark' ? (
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
+              </svg>
+            ) : (
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z" />
+              </svg>
+            )}
+          </button>
+          <span className="profile-mark" aria-hidden="true">R</span>
+        </div>
       </header>
+      {themeError && <div className="global-error" role="alert"><span>{themeError}</span><button onClick={() => setThemeError('')} aria-label="Dismiss appearance error">×</button></div>}
       {error && <div className="global-error" role="alert"><span>{error}</span><button onClick={() => setError('')} aria-label="Dismiss error">×</button></div>}
       {busy && <div className="busy-indicator" role="status">Working with your book…</div>}
       {active ? (

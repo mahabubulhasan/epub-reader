@@ -25,6 +25,9 @@ Books and bookmarks are stored in IndexedDB for this browser and site origin.
 Clearing browser data, storage eviction, or changing the origin can lose them.
 Keep the original EPUBs: there is no backup or cross-device synchronization.
 Removing a book from the library does not delete the original file.
+Use the header toggle to switch light and dark modes. The choice is saved in
+this browser for this site and is lost if site data is cleared. Dark mode
+overrides book text and background colors, so some formatting may differ.
 
 The app is designed to process books locally, but its no-network safety gate
 has not yet been comprehensively verified. Edge's Read Aloud is a separate

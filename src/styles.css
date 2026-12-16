@@ -17,6 +17,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid #8cc9a9; outline-
 .brand-mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: #315f49; color: #fff; font-size: 23px; }
 .brand-accent { color: #659379; font-weight: 550; }
 .header-right { display: flex; align-items: center; gap: 22px; }
+.theme-toggle { display: grid; place-items: center; width: 38px; height: 38px; padding: 8px; border: 1px solid #d5e2d7; border-radius: 7px; background: #fff; color: #3c5a47; }
+.theme-toggle svg { width: 20px; height: 20px; }
 .privacy-indicator { display: flex; align-items: center; gap: 7px; color: #7a8a80; font-size: 12px; }
 .privacy-indicator i { width: 7px; height: 7px; border-radius: 50%; background: #7bb28e; }
 .profile-mark { display: grid; place-items: center; width: 33px; height: 33px; border: 1px solid #dfe9df; border-radius: 50%; background: #edf4ed; color: #55745d; font-size: 13px; font-weight: 700; }
@@ -96,8 +98,56 @@ h1, h2, h3, p { margin-top: 0; }
 .book-content td, .book-content th { padding: .3em .6em; border: 1px solid #ccd7cc; }
 .chapter-navigation { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid #e6ece5; padding-top: 20px; }
 .reader-error { padding: 40px; }
+.app[data-theme="dark"] { color-scheme: dark; color: #e4ede6; background: #151c18; }
+.app[data-theme="dark"] .app-header,
+.app[data-theme="dark"] .reader-sidebar,
+.app[data-theme="dark"] .reader-toolbar,
+.app[data-theme="dark"] .empty-library,
+.app[data-theme="dark"] .bookmarks { background: #202b24; border-color: #3a4b3e; }
+.app[data-theme="dark"] .reading-pane { background: #18211b; }
+.app[data-theme="dark"] .brand,
+.app[data-theme="dark"] .book-title { color: #e4ede6; }
+.app[data-theme="dark"] .brand-accent,
+.app[data-theme="dark"] .eyebrow,
+.app[data-theme="dark"] .privacy-indicator,
+.app[data-theme="dark"] .library-heading p:last-child,
+.app[data-theme="dark"] .section-heading span,
+.app[data-theme="dark"] .book-author,
+.app[data-theme="dark"] .remove-button,
+.app[data-theme="dark"] .empty-library p,
+.app[data-theme="dark"] .storage-note,
+.app[data-theme="dark"] .back-button,
+.app[data-theme="dark"] .sidebar-author,
+.app[data-theme="dark"] .contents-heading,
+.app[data-theme="dark"] .chapter-counter { color: #b4c7b8; }
+.app[data-theme="dark"] .theme-toggle,
+.app[data-theme="dark"] .toolbar-actions button,
+.app[data-theme="dark"] .chapter-navigation button,
+.app[data-theme="dark"] .reader-error button,
+.app[data-theme="dark"] .bookmark-actions button { background: #26352b; border-color: #526a57; color: #e2eee4; }
+.app[data-theme="dark"] .profile-mark { background: #304337; border-color: #526a57; color: #d3e6d6; }
+.app[data-theme="dark"] .drop-zone { background: #213128; border-color: #66836c; }
+.app[data-theme="dark"] .drop-zone.is-dragging { background: #304b38; }
+.app[data-theme="dark"] .drop-icon { background: #26352b; border-color: #526a57; color: #b1d6b7; }
+.app[data-theme="dark"] .drop-zone strong { color: #e0ede2; }
+.app[data-theme="dark"] .drop-zone p { color: #b4c7b8; }
+.app[data-theme="dark"] .contents-list button { color: #bed0c1; }
+.app[data-theme="dark"] .contents-list button:hover,
+.app[data-theme="dark"] .contents-list button.contents-active,
+.app[data-theme="dark"] .toolbar-actions .selected-button { background: #344a39; color: #e4f2e7; }
+.app[data-theme="dark"] .bookmarks { color: #d6e6d8; }
+.app[data-theme="dark"] .bookmarks li,
+.app[data-theme="dark"] .chapter-navigation { border-color: #3a4b3e; }
+.app[data-theme="dark"] .notice { background: #493c23; color: #f4dfae; }
+.app[data-theme="dark"] .error-message,
+.app[data-theme="dark"] .global-error { background: #4a2d29; color: #ffd9d1; }
+.app[data-theme="dark"] .busy-indicator { background: #304337; color: #e2eee4; }
+.app[data-theme="dark"] .book-content { color: #e4ede6; }
+.app[data-theme="dark"] .book-content :not(svg):not(svg *) { color: inherit !important; background-color: transparent !important; }
+.app[data-theme="dark"] .book-content :is(td, th) { border-color: #718577; }
 @media (max-width: 760px) {
   .app-header { padding: 0 20px; }
+  .header-right { gap: 10px; }
   .privacy-indicator { display: none; }
   .library-shell { padding: 42px 20px; }
   .library-heading { align-items: flex-start; flex-direction: column; }
