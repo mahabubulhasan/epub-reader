@@ -264,6 +264,37 @@ describe('chapter navigation', () => {
     container.remove()
   })
 
+  it('saves the selected passage with the floating Bookmark button and reports missing selection', async () => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+    const container = document.createElement('div')
+    document.body.append(container)
+    const root = createRoot(container)
+    const onBookmark = vi.fn().mockResolvedValue(undefined)
+    const stored: StoredBook = { id: 'book', title: 'Book', file: new Blob(), chapter: 0 }
+    try {
+      act(() => root.render(createElement(Reader, {
+        book, stored, busy: false, onLibrary: vi.fn(), onChapter: vi.fn(),
+        onBookmark, onRemoveBookmark: vi.fn(), onPosition: vi.fn(),
+      })))
+      const button = container.querySelector<HTMLButtonElement>('.floating-bookmark button')!
+      expect(button.textContent).toBe('Bookmark')
+      window.getSelection()!.removeAllRanges()
+      await act(async () => button.click())
+      expect(container.querySelector('.floating-bookmark [role="status"]')?.textContent).toContain('Select a passage')
+      const paragraph = container.querySelector('.book-content p')!
+      const range = document.createRange()
+      range.selectNodeContents(paragraph)
+      window.getSelection()!.addRange(range)
+      await act(async () => button.click())
+      expect(onBookmark).toHaveBeenCalledWith(expect.objectContaining({ chapter: 0, selected: 'First passage' }))
+      expect(container.querySelector('.floating-bookmark [role="status"]')?.textContent).toContain('Passage marked')
+    } finally {
+      window.getSelection()!.removeAllRanges()
+      act(() => root.unmount())
+      container.remove()
+    }
+  })
+
   it('reports a bookmark removal failure without hiding the bookmark', async () => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
     const container = document.createElement('div')

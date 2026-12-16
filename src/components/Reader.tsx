@@ -214,7 +214,6 @@ export function Reader({ book, stored, busy, onLibrary, onChapter, onBookmark, o
         <div className="reader-toolbar">
           <span className="chapter-counter">CHAPTER {stored.chapter + 1} OF {book.chapters.length}</span>
           <div className="toolbar-actions">
-            <button onClick={() => void mark()} disabled={busy}>Mark passage</button>
             <button onClick={() => { const latest = bookmarks.at(-1); if (latest) showBookmark(latest) }} disabled={busy || bookmarks.length === 0}>Go to bookmark</button>
             <button className={textOnly ? 'selected-button' : ''} onClick={() => {
               if (!window.confirm('Stop Edge Read Aloud before changing the reading view. Continue?')) return
@@ -246,7 +245,6 @@ export function Reader({ book, stored, busy, onLibrary, onChapter, onBookmark, o
           {textOnly && <p className="notice">Text-only view hides identified tables, figures, and images. Some charts may not be recognized. Switch to full view to inspect them.</p>}
           {book.warnings.map((warning, index) => <p className="notice" key={index}>{warning}</p>)}
           {cssWarning && <p className="notice">{cssWarning}</p>}
-          {message && <p className="notice" role="status">{message}</p>}
           {renderError && <p className="error-message" role="alert">{renderError}</p>}
           {css && <style>{css}</style>}
           <article className="book-content" ref={root} aria-label={`Chapter: ${chapter.title}`} />
@@ -256,6 +254,10 @@ export function Reader({ book, stored, busy, onLibrary, onChapter, onBookmark, o
           </div>
         </div>
       </main>
+      <div className="floating-bookmark">
+        {message && <p className="notice" role="status">{message}</p>}
+        <button type="button" onClick={() => void mark()} disabled={busy}>Bookmark</button>
+      </div>
     </div>
   )
 }

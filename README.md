@@ -14,7 +14,7 @@ a path prefix. Opening books requires HTTPS or localhost.
 The reader is intended for unprotected EPUB 2 and EPUB 3 files. Open or drop a
 local EPUB to add it to the browser library. The reader saves the current
 chapter and approximate scroll position for reopening; this is not Edge's
-spoken position. Select text and use **Mark passage**
+spoken position. Select text and use the floating **Bookmark** button
 to save a manual bookmark; this is not Edge's spoken position. Open **Bookmarks**
 to view, visit, or remove individual bookmarks. Stop Read Aloud
 manually: Edge may continue past a chapter. Full view may read visual material.
