@@ -11,6 +11,15 @@ describe('chapter rendering', () => {
     expect(result.dropped).toBe(true)
   })
 
+  it('omits book text and background colors in dark mode without removing other formatting', () => {
+    const styles = ['p { color: black !important; background-color: white; font-weight: bold; }']
+    expect(filterStyles(styles).css).toContain('color: black !important')
+    const dark = filterStyles(styles, true)
+    expect(dark.css).not.toContain('color:')
+    expect(dark.css).toContain('font-weight: bold')
+    expect(dark.dropped).toBe(false)
+  })
+
   it('keeps prose while removing unsafe markup and optionally skips visual content', () => {
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:safe'), revokeObjectURL: vi.fn() }))
     const book: OpenBook = {

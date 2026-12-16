@@ -45,7 +45,7 @@ describe('chapter navigation', () => {
     }
     const onPosition = vi.fn()
     act(() => root.render(createElement(Reader, {
-      book, stored, busy: false, onLibrary: vi.fn(), onChapter: vi.fn(),
+      book, stored, busy: false, darkMode: false, onLibrary: vi.fn(), onChapter: vi.fn(),
       onBookmark: vi.fn(), onRemoveBookmark: vi.fn(), onPosition,
     })))
     act(() => window.dispatchEvent(new Event('scroll')))
@@ -68,7 +68,7 @@ describe('chapter navigation', () => {
     const stored: StoredBook = { id: 'book', title: 'Book', file: new Blob(), chapter: 1 }
     try {
       act(() => root.render(createElement(Reader, {
-        book, stored, busy: false, onLibrary: vi.fn(), onChapter: vi.fn(),
+        book, stored, busy: false, darkMode: false, onLibrary: vi.fn(), onChapter: vi.fn(),
         onBookmark: vi.fn(), onRemoveBookmark: vi.fn(), onPosition,
       })))
       vi.stubGlobal('scrollY', 120)
@@ -98,7 +98,7 @@ describe('chapter navigation', () => {
       const root = createRoot(container)
       const stored: StoredBook = { id: 'book', title: 'Book', file: new Blob(), chapter: 0 }
       const render = (chapter: number) => root.render(createElement(Reader, {
-        book, stored: { ...stored, chapter }, busy: false,
+        book, stored: { ...stored, chapter }, busy: false, darkMode: false,
         onLibrary: vi.fn(), onChapter, onBookmark: vi.fn(), onRemoveBookmark: vi.fn(), onPosition: vi.fn(),
       }))
       act(() => render(0))
@@ -122,7 +122,7 @@ describe('chapter navigation', () => {
     const root = createRoot(container)
     const stored: StoredBook = { id: 'book', title: 'Book', file: new Blob(), chapter: 0 }
     act(() => root.render(createElement(Reader, {
-      book, stored, busy: false, onLibrary: vi.fn(), onChapter: vi.fn(), onBookmark: vi.fn(), onRemoveBookmark: vi.fn(), onPosition: vi.fn(),
+      book, stored, busy: false, darkMode: false, onLibrary: vi.fn(), onChapter: vi.fn(), onBookmark: vi.fn(), onRemoveBookmark: vi.fn(), onPosition: vi.fn(),
     })))
     const button = [...container.querySelectorAll('button')].find((item) => item.textContent === 'First')
     expect(button).toBeDefined()
@@ -156,7 +156,7 @@ describe('chapter navigation', () => {
       document.body.append(container)
       const root = createRoot(container)
       const render = (chapter: number) => root.render(createElement(Reader, {
-        book: targetBook, stored: { ...stored, chapter }, busy: false,
+        book: targetBook, stored: { ...stored, chapter }, busy: false, darkMode: false,
         onLibrary: vi.fn(), onChapter: vi.fn(), onBookmark: vi.fn(), onRemoveBookmark: vi.fn(), onPosition: vi.fn(),
       }))
       try {
@@ -192,7 +192,7 @@ describe('chapter navigation', () => {
       document.body.append(container)
       const root = createRoot(container)
       act(() => root.render(createElement(Reader, {
-        book, stored, busy: false, onLibrary: vi.fn(), onChapter, onBookmark: vi.fn(), onRemoveBookmark: vi.fn(), onPosition: vi.fn(),
+        book, stored, busy: false, darkMode: false, onLibrary: vi.fn(), onChapter, onBookmark: vi.fn(), onRemoveBookmark: vi.fn(), onPosition: vi.fn(),
       })))
 
       const button = [...container.querySelectorAll('button')].find((item) => item.textContent === label)
@@ -216,7 +216,7 @@ describe('chapter navigation', () => {
 
     act(() => root.render(createElement(Reader, {
       book: { ...book, styles: ['@import "https://example.invalid/style.css";'] },
-      stored, busy: false, onLibrary: vi.fn(), onChapter: vi.fn(), onBookmark: vi.fn(), onRemoveBookmark: vi.fn(), onPosition: vi.fn(),
+      stored, busy: false, darkMode: false, onLibrary: vi.fn(), onChapter: vi.fn(), onBookmark: vi.fn(), onRemoveBookmark: vi.fn(), onPosition: vi.fn(),
     })))
     expect(container.textContent).toContain('First passage')
     expect(container.textContent).not.toContain('Using Edge Read Aloud')
@@ -226,6 +226,34 @@ describe('chapter navigation', () => {
 
     act(() => root.unmount())
     container.remove()
+  })
+
+  it('switches book colors with the theme without replacing the chapter content', () => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+    const container = document.createElement('div')
+    document.body.append(container)
+    const root = createRoot(container)
+    const styledBook = { ...book, styles: ['p { color: black; background-color: white; font-style: italic; }'] }
+    const stored: StoredBook = { id: 'book', title: 'Book', file: new Blob(), chapter: 0 }
+    const render = (darkMode: boolean) => root.render(createElement(Reader, {
+      book: styledBook, stored, busy: false, darkMode, onLibrary: vi.fn(), onChapter: vi.fn(),
+      onBookmark: vi.fn(), onRemoveBookmark: vi.fn(), onPosition: vi.fn(),
+    }))
+    try {
+      act(() => render(false))
+      const paragraph = container.querySelector('.book-content p')
+      expect(container.querySelector('.reading-body style')?.textContent).toContain('color: black')
+      act(() => render(true))
+      const dark = container.querySelector('.reading-body style')?.textContent
+      expect(dark).not.toContain('color:')
+      expect(dark).toContain('font-style: italic')
+      expect(container.querySelector('.book-content p')).toBe(paragraph)
+      act(() => render(false))
+      expect(container.querySelector('.reading-body style')?.textContent).toContain('color: black')
+    } finally {
+      act(() => root.unmount())
+      container.remove()
+    }
   })
 
   it('shows individual bookmarks and removes the selected one', async () => {
@@ -243,7 +271,7 @@ describe('chapter navigation', () => {
       ],
     }
     const render = (value: StoredBook) => root.render(createElement(Reader, {
-      book, stored: value, busy: false, onLibrary: vi.fn(), onChapter,
+      book, stored: value, busy: false, darkMode: false, onLibrary: vi.fn(), onChapter,
       onBookmark: vi.fn(), onRemoveBookmark: remove, onPosition: vi.fn(),
     }))
     act(() => render(stored))
@@ -273,7 +301,7 @@ describe('chapter navigation', () => {
     const stored: StoredBook = { id: 'book', title: 'Book', file: new Blob(), chapter: 0 }
     try {
       act(() => root.render(createElement(Reader, {
-        book, stored, busy: false, onLibrary: vi.fn(), onChapter: vi.fn(),
+        book, stored, busy: false, darkMode: false, onLibrary: vi.fn(), onChapter: vi.fn(),
         onBookmark, onRemoveBookmark: vi.fn(), onPosition: vi.fn(),
       })))
       const button = container.querySelector<HTMLButtonElement>('.bookmark-button')!
@@ -310,7 +338,7 @@ describe('chapter navigation', () => {
       bookmarks: [{ id: 'mark', chapter: 1, selected: 'Second passage', before: '', after: '' }],
     }
     act(() => root.render(createElement(Reader, {
-      book, stored, busy: false, onLibrary: vi.fn(), onChapter: vi.fn(),
+      book, stored, busy: false, darkMode: false, onLibrary: vi.fn(), onChapter: vi.fn(),
       onBookmark: vi.fn(), onRemoveBookmark: vi.fn().mockRejectedValue(new Error('Storage unavailable')), onPosition: vi.fn(),
     })))
     await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Remove bookmark 1"]')!.click())

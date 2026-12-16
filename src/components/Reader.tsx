@@ -7,6 +7,7 @@ interface Props {
   book: OpenBook
   stored: StoredBook
   busy: boolean
+  darkMode: boolean
   onLibrary: () => void
   onChapter: (chapter: number) => void
   onBookmark: (bookmark: Bookmark) => Promise<void>
@@ -44,7 +45,7 @@ function ContentsList({ entries, onNavigate, chapter, level = 0 }: {
   )
 }
 
-export function Reader({ book, stored, busy, onLibrary, onChapter, onBookmark, onRemoveBookmark, onPosition }: Props) {
+export function Reader({ book, stored, busy, darkMode, onLibrary, onChapter, onBookmark, onRemoveBookmark, onPosition }: Props) {
   const root = useRef<HTMLElement>(null)
   const [textOnly, setTextOnly] = useState(false)
   const [message, setMessage] = useState('')
@@ -65,7 +66,7 @@ export function Reader({ book, stored, busy, onLibrary, onChapter, onBookmark, o
 
   useEffect(() => {
     try {
-      const result = filterStyles(book.styles)
+      const result = filterStyles(book.styles, darkMode)
       setCss(result.css)
       setCssWarning('')
       if (result.dropped) console.warn('Some book styles were removed for safety; the layout may differ.')
@@ -73,7 +74,7 @@ export function Reader({ book, stored, busy, onLibrary, onChapter, onBookmark, o
       setCss('')
       setCssWarning(`Book styles could not be used: ${error instanceof Error ? error.message : String(error)}`)
     }
-  }, [book])
+  }, [book, darkMode])
 
   useEffect(() => {
     const element = root.current

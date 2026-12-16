@@ -12,7 +12,7 @@ const allowedProperties = new Set([
   'border-width', 'border-collapse', 'vertical-align', 'width', 'height', 'max-width',
 ])
 
-export function filterStyles(styles: string[]): { css: string; dropped: boolean } {
+export function filterStyles(styles: string[], darkMode = false): { css: string; dropped: boolean } {
   let dropped = false
   const output: string[] = []
   for (const text of styles) {
@@ -35,6 +35,8 @@ export function filterStyles(styles: string[]): { css: string; dropped: boolean 
         if (!allowedProperties.has(declaration.prop.toLowerCase()) ||
             !/^[\w\s#.,%+-]+$/.test(declaration.value)) {
           dropped = true
+          declaration.remove()
+        } else if (darkMode && ['color', 'background-color'].includes(declaration.prop.toLowerCase())) {
           declaration.remove()
         }
       })

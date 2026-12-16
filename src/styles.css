@@ -150,7 +150,6 @@ h1, h2, h3, p { margin-top: 0; }
 .app[data-theme="dark"] .global-error { background: #4a2d29; color: #ffd9d1; }
 .app[data-theme="dark"] .busy-indicator { background: #304337; color: #e2eee4; }
 .app[data-theme="dark"] .book-content { color: #e4ede6; }
-.app[data-theme="dark"] .book-content :not(svg):not(svg *) { color: inherit !important; background-color: transparent !important; }
 .app[data-theme="dark"] .book-content :is(td, th) { border-color: #718577; }
 @media (max-width: 760px) {
   .app-header { padding: 0 20px; }

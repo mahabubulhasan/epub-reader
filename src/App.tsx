@@ -170,7 +170,7 @@ export default function App() {
       {error && <div className="global-error" role="alert"><span>{error}</span><button onClick={() => setError('')} aria-label="Dismiss error">×</button></div>}
       {busy && <div className="busy-indicator" role="status">Working with your book…</div>}
       {active ? (
-        <Reader book={active.model} stored={active.stored} busy={busy} onLibrary={() => setActive(undefined)}
+        <Reader book={active.model} stored={active.stored} busy={busy} darkMode={theme === 'dark'} onLibrary={() => setActive(undefined)}
           onChapter={(chapter) => { void changeChapter(chapter) }} onBookmark={saveBookmark} onRemoveBookmark={deleteBookmark}
           onPosition={savePosition} />
       ) : (
