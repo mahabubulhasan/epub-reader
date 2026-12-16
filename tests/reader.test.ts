@@ -30,6 +30,63 @@ describe('chapter navigation', () => {
     vi.unstubAllGlobals()
   })
 
+  it('restores the saved position instead of an older bookmark', () => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+    const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    let frame: FrameRequestCallback | undefined
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => { frame = callback; return 1 })
+    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {})
+    const container = document.createElement('div')
+    document.body.append(container)
+    const root = createRoot(container)
+    const stored: StoredBook = {
+      id: 'book', title: 'Book', file: new Blob(), chapter: 0, scrollY: 420,
+      bookmarks: [{ id: 'old', chapter: 0, selected: 'First passage', before: '', after: '' }],
+    }
+    const onPosition = vi.fn()
+    act(() => root.render(createElement(Reader, {
+      book, stored, busy: false, onLibrary: vi.fn(), onChapter: vi.fn(),
+      onBookmark: vi.fn(), onRemoveBookmark: vi.fn(), onPosition,
+    })))
+    act(() => window.dispatchEvent(new Event('scroll')))
+    expect(onPosition).not.toHaveBeenCalled()
+    expect(frame).toBeDefined()
+    act(() => frame!(0))
+    expect(scroll).toHaveBeenCalledExactlyOnceWith({ top: 420, behavior: 'instant' })
+    expect(container.textContent).not.toContain('Your saved passage is selected')
+    act(() => root.unmount())
+    container.remove()
+  })
+
+  it('saves the latest scroll position and flushes it when leaving the reader', () => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+    vi.useFakeTimers()
+    const onPosition = vi.fn()
+    const container = document.createElement('div')
+    document.body.append(container)
+    const root = createRoot(container)
+    const stored: StoredBook = { id: 'book', title: 'Book', file: new Blob(), chapter: 1 }
+    try {
+      act(() => root.render(createElement(Reader, {
+        book, stored, busy: false, onLibrary: vi.fn(), onChapter: vi.fn(),
+        onBookmark: vi.fn(), onRemoveBookmark: vi.fn(), onPosition,
+      })))
+      vi.stubGlobal('scrollY', 120)
+      act(() => window.dispatchEvent(new Event('scroll')))
+      vi.stubGlobal('scrollY', 250)
+      act(() => window.dispatchEvent(new Event('scroll')))
+      act(() => vi.advanceTimersByTime(250))
+      expect(onPosition).toHaveBeenCalledExactlyOnceWith('book', 1, 250)
+      vi.stubGlobal('scrollY', 380)
+      act(() => window.dispatchEvent(new Event('scroll')))
+      act(() => root.unmount())
+      expect(onPosition).toHaveBeenLastCalledWith('book', 1, 380)
+    } finally {
+      vi.useRealTimers()
+      container.remove()
+    }
+  })
+
   it.each(['Second', 'Next chapter →'])(
     'scrolls to the top after navigating with %s',
     (label) => {
@@ -42,7 +99,7 @@ describe('chapter navigation', () => {
       const stored: StoredBook = { id: 'book', title: 'Book', file: new Blob(), chapter: 0 }
       const render = (chapter: number) => root.render(createElement(Reader, {
         book, stored: { ...stored, chapter }, busy: false,
-        onLibrary: vi.fn(), onChapter, onBookmark: vi.fn(),
+        onLibrary: vi.fn(), onChapter, onBookmark: vi.fn(), onRemoveBookmark: vi.fn(), onPosition: vi.fn(),
       }))
       act(() => render(0))
       const button = [...container.querySelectorAll('button')].find((item) => item.textContent === label)
@@ -65,7 +122,7 @@ describe('chapter navigation', () => {
     const root = createRoot(container)
     const stored: StoredBook = { id: 'book', title: 'Book', file: new Blob(), chapter: 0 }
     act(() => root.render(createElement(Reader, {
-      book, stored, busy: false, onLibrary: vi.fn(), onChapter: vi.fn(), onBookmark: vi.fn(),
+      book, stored, busy: false, onLibrary: vi.fn(), onChapter: vi.fn(), onBookmark: vi.fn(), onRemoveBookmark: vi.fn(), onPosition: vi.fn(),
     })))
     const button = [...container.querySelectorAll('button')].find((item) => item.textContent === 'First')
     expect(button).toBeDefined()
@@ -93,14 +150,14 @@ describe('chapter navigation', () => {
       }
       const stored: StoredBook = {
         id: 'book', title: 'Book', file: new Blob(), chapter: 0,
-        bookmark: { chapter: 1, selected: 'Second passage', before: '', after: '' },
+        bookmarks: [{ id: 'mark', chapter: 1, selected: 'Second passage', before: '', after: '' }],
       }
       const container = document.createElement('div')
       document.body.append(container)
       const root = createRoot(container)
       const render = (chapter: number) => root.render(createElement(Reader, {
         book: targetBook, stored: { ...stored, chapter }, busy: false,
-        onLibrary: vi.fn(), onChapter: vi.fn(), onBookmark: vi.fn(),
+        onLibrary: vi.fn(), onChapter: vi.fn(), onBookmark: vi.fn(), onRemoveBookmark: vi.fn(), onPosition: vi.fn(),
       }))
       try {
         act(() => render(0))
@@ -129,13 +186,13 @@ describe('chapter navigation', () => {
       const onChapter = vi.fn()
       const stored: StoredBook = {
         id: 'book', title: 'Book', file: new Blob(), chapter: 0,
-        bookmark: { chapter: 1, selected: 'Second passage', before: '', after: '' },
+        bookmarks: [{ id: 'mark', chapter: 1, selected: 'Second passage', before: '', after: '' }],
       }
       const container = document.createElement('div')
       document.body.append(container)
       const root = createRoot(container)
       act(() => root.render(createElement(Reader, {
-        book, stored, busy: false, onLibrary: vi.fn(), onChapter, onBookmark: vi.fn(),
+        book, stored, busy: false, onLibrary: vi.fn(), onChapter, onBookmark: vi.fn(), onRemoveBookmark: vi.fn(), onPosition: vi.fn(),
       })))
 
       const button = [...container.querySelectorAll('button')].find((item) => item.textContent === label)
@@ -159,7 +216,7 @@ describe('chapter navigation', () => {
 
     act(() => root.render(createElement(Reader, {
       book: { ...book, styles: ['@import "https://example.invalid/style.css";'] },
-      stored, busy: false, onLibrary: vi.fn(), onChapter: vi.fn(), onBookmark: vi.fn(),
+      stored, busy: false, onLibrary: vi.fn(), onChapter: vi.fn(), onBookmark: vi.fn(), onRemoveBookmark: vi.fn(), onPosition: vi.fn(),
     })))
     expect(container.textContent).toContain('First passage')
     expect(container.textContent).not.toContain('Using Edge Read Aloud')
@@ -167,6 +224,62 @@ describe('chapter navigation', () => {
     expect(container.textContent).not.toContain('Unsafe external resources are blocked')
     expect(warning).toHaveBeenCalled()
 
+    act(() => root.unmount())
+    container.remove()
+  })
+
+  it('shows individual bookmarks and removes the selected one', async () => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+    const remove = vi.fn().mockResolvedValue(undefined)
+    const onChapter = vi.fn()
+    const container = document.createElement('div')
+    document.body.append(container)
+    const root = createRoot(container)
+    const stored: StoredBook = {
+      id: 'book', title: 'Book', file: new Blob(), chapter: 0,
+      bookmarks: [
+        { id: 'first', chapter: 0, selected: 'First passage', before: '', after: '' },
+        { id: 'second', chapter: 1, selected: 'Second passage', before: '', after: '' },
+      ],
+    }
+    const render = (value: StoredBook) => root.render(createElement(Reader, {
+      book, stored: value, busy: false, onLibrary: vi.fn(), onChapter,
+      onBookmark: vi.fn(), onRemoveBookmark: remove, onPosition: vi.fn(),
+    }))
+    act(() => render(stored))
+    expect(container.querySelector('summary')?.textContent).toBe('Bookmarks (2)')
+    expect(container.querySelector('.bookmarks')?.textContent).toContain('First passage')
+    expect(container.querySelector('.bookmarks')?.textContent).toContain('Second passage')
+    const go = container.querySelector<HTMLButtonElement>('[aria-label="Go to bookmark 2"]')!
+    act(() => go.click())
+    expect(onChapter).toHaveBeenCalledExactlyOnceWith(1)
+    const button = container.querySelector<HTMLButtonElement>('[aria-label="Remove bookmark 1"]')!
+    await act(async () => button.click())
+    expect(remove).toHaveBeenCalledExactlyOnceWith('first')
+    act(() => render({ ...stored, bookmarks: [stored.bookmarks![1]!] }))
+    expect(container.querySelector('summary')?.textContent).toBe('Bookmarks (1)')
+    expect(container.querySelector('.bookmarks')?.textContent).not.toContain('First passage')
+    expect(container.querySelector('.bookmarks')?.textContent).toContain('Second passage')
+    act(() => root.unmount())
+    container.remove()
+  })
+
+  it('reports a bookmark removal failure without hiding the bookmark', async () => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+    const container = document.createElement('div')
+    document.body.append(container)
+    const root = createRoot(container)
+    const stored: StoredBook = {
+      id: 'book', title: 'Book', file: new Blob(), chapter: 0,
+      bookmarks: [{ id: 'mark', chapter: 1, selected: 'Second passage', before: '', after: '' }],
+    }
+    act(() => root.render(createElement(Reader, {
+      book, stored, busy: false, onLibrary: vi.fn(), onChapter: vi.fn(),
+      onBookmark: vi.fn(), onRemoveBookmark: vi.fn().mockRejectedValue(new Error('Storage unavailable')), onPosition: vi.fn(),
+    })))
+    await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Remove bookmark 1"]')!.click())
+    expect(container.textContent).toContain('Could not remove bookmark: Storage unavailable')
+    expect(container.querySelector('.bookmarks')?.textContent).toContain('Second passage')
     act(() => root.unmount())
     container.remove()
   })

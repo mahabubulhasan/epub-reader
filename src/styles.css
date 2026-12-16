@@ -78,6 +78,15 @@ h1, h2, h3, p { margin-top: 0; }
 .toolbar-actions button, .chapter-navigation button, .reader-error button { padding: 9px 12px; border: 1px solid #e0e9df; border-radius: 7px; background: #fff; color: #54705d; font-size: 12px; }
 .toolbar-actions .selected-button { border-color: #b6d2b9; background: #edf5ec; color: #315f49; }
 .reading-body { max-width: 850px; margin: 0 auto; padding: 35px 46px 80px; }
+.bookmarks { border: 1px solid #e0e9df; border-radius: 7px; background: #fff; color: #54705d; font-size: 12px; }
+.bookmarks summary { padding: 11px 14px; cursor: pointer; font-weight: 650; }
+.bookmarks > p { margin: 0; padding: 0 14px 14px; }
+.bookmarks ul { margin: 0; padding: 0 14px; list-style: none; }
+.bookmarks li { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 12px 0; border-top: 1px solid #e9eee8; }
+.bookmark-details { min-width: 0; }
+.bookmark-details p { margin: 5px 0 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.bookmark-actions { display: flex; flex-shrink: 0; gap: 6px; }
+.bookmark-actions button { padding: 7px 9px; border: 1px solid #e0e9df; border-radius: 7px; background: #fff; color: #54705d; font-size: 12px; }
 .notice, .error-message { margin: 13px 0; padding: 11px 14px; border-radius: 7px; background: #fff8e9; color: #856e3f; font-size: 12px; line-height: 1.5; }
 .error-message { background: #fff0ec; color: #783e35; }
 .book-content { margin: 49px 0 65px; color: #303832; font-family: Georgia, "Times New Roman", serif; font-size: 18px; line-height: 1.85; overflow-wrap: anywhere; }

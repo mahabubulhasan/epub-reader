@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Library } from './components/Library'
 import { Reader } from './components/Reader'
 import { inspectBook } from './epub'
-import { addBook, listBooks, removeBook, saveReadingPlace } from './storage'
+import { addBook, getBook, listBooks, removeBook, removeBookmark, saveReadingPlace, saveScrollPosition } from './storage'
 import type { Bookmark, OpenBook, StoredBook } from './types'
 
 function message(error: unknown): string {
@@ -14,6 +14,7 @@ export default function App() {
   const [active, setActive] = useState<{ stored: StoredBook; model: OpenBook }>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const pendingPositions = useRef<Promise<void>>(Promise.resolve())
 
   useEffect(() => {
     let active = true
@@ -26,6 +27,7 @@ export default function App() {
     setBusy(true)
     setError('')
     try {
+      await pendingPositions.current
       const inspected = await inspectBook(file, file.name)
       const stored = await addBook(inspected.stored)
       setBooks(await listBooks())
@@ -41,10 +43,13 @@ export default function App() {
     setBusy(true)
     setError('')
     try {
-      const inspected = await inspectBook(stored.file, stored.title)
-      if (inspected.id !== stored.id) throw new Error('The saved book does not match its library record.')
-      if (!inspected.model.chapters[stored.chapter]) throw new Error('The saved chapter is no longer available.')
-      setActive({ stored, model: inspected.model })
+      await pendingPositions.current
+      const current = await getBook(stored.id)
+      if (!current) throw new Error('The book is no longer in the library.')
+      const inspected = await inspectBook(current.file, current.title)
+      if (inspected.id !== current.id) throw new Error('The saved book does not match its library record.')
+      if (!inspected.model.chapters[current.chapter]) throw new Error('The saved chapter is no longer available.')
+      setActive({ stored: current, model: inspected.model })
     } catch (failure) {
       setError(`Could not open ${stored.title}: ${message(failure)}`)
     } finally {
@@ -53,10 +58,11 @@ export default function App() {
   }
 
   async function remove(stored: StoredBook) {
-    if (!window.confirm(`Remove "${stored.title}" and its bookmark from this browser? The original file will not be deleted.`)) return
+    if (!window.confirm(`Remove "${stored.title}" and its bookmarks from this browser? The original file will not be deleted.`)) return
     setBusy(true)
     setError('')
     try {
+      await pendingPositions.current
       await removeBook(stored.id)
       setBooks(await listBooks())
     } catch (failure) {
@@ -73,6 +79,7 @@ export default function App() {
     try {
       const stored = await saveReadingPlace(active.stored.id, chapter)
       setActive({ ...active, stored })
+      setBooks((books) => books.map((book) => book.id === stored.id ? stored : book))
     } catch (failure) {
       setError(`Could not save your place: ${message(failure)}`)
     } finally {
@@ -84,11 +91,30 @@ export default function App() {
     if (!active) throw new Error('No book is currently open.')
     setBusy(true)
     try {
-      const stored = await saveReadingPlace(active.stored.id, active.stored.chapter, bookmark)
+      const stored = await saveReadingPlace(active.stored.id, active.stored.chapter, { ...bookmark, id: crypto.randomUUID() })
       setActive({ ...active, stored })
+      setBooks((books) => books.map((book) => book.id === stored.id ? stored : book))
     } finally {
       setBusy(false)
     }
+  }
+
+  async function deleteBookmark(bookmarkId: string) {
+    if (!active) throw new Error('No book is currently open.')
+    setBusy(true)
+    try {
+      const stored = await removeBookmark(active.stored.id, bookmarkId)
+      setActive({ ...active, stored })
+      setBooks((books) => books.map((book) => book.id === stored.id ? stored : book))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function savePosition(bookId: string, chapter: number, scrollY: number) {
+    pendingPositions.current = pendingPositions.current
+      .then(() => saveScrollPosition(bookId, chapter, scrollY))
+      .catch((failure: unknown) => setError(`Could not save your reading position: ${message(failure)}`))
   }
 
   return (
@@ -103,7 +129,8 @@ export default function App() {
       {busy && <div className="busy-indicator" role="status">Working with your book…</div>}
       {active ? (
         <Reader book={active.model} stored={active.stored} busy={busy} onLibrary={() => setActive(undefined)}
-          onChapter={(chapter) => { void changeChapter(chapter) }} onBookmark={saveBookmark} />
+          onChapter={(chapter) => { void changeChapter(chapter) }} onBookmark={saveBookmark} onRemoveBookmark={deleteBookmark}
+          onPosition={savePosition} />
       ) : (
         <Library books={books} busy={busy} onImport={(file) => { void importBook(file) }}
           onOpen={(book) => { void openBook(book) }} onRemove={(book) => { void remove(book) }} onError={setError} />

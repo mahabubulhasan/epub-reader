@@ -5,6 +5,10 @@ export interface Bookmark {
   after: string
 }
 
+export interface SavedBookmark extends Bookmark {
+  id: string
+}
+
 export interface StoredBook {
   id: string
   title: string
@@ -12,6 +16,9 @@ export interface StoredBook {
   file: Blob
   cover?: Blob
   chapter: number
+  scrollY?: number
+  bookmarks?: SavedBookmark[]
+  /** Bookmark saved by versions that supported only one per book. */
   bookmark?: Bookmark
 }
 

@@ -1,18 +1,68 @@
 import 'fake-indexeddb/auto'
 import { describe, expect, it } from 'vitest'
-import { addBook, listBooks, removeBook, saveReadingPlace } from '../src/storage'
+import { addBook, getBook, listBooks, removeBook, removeBookmark, saveReadingPlace, saveScrollPosition } from '../src/storage'
 import type { StoredBook } from '../src/types'
 
 describe('local library', () => {
   it('keeps one copy of a reimported file and retains its saved place', async () => {
     const book: StoredBook = { id: 'same-file', title: 'Book', file: new Blob(['book']), chapter: 0 }
     await addBook(book)
-    await saveReadingPlace(book.id, 2, { chapter: 2, selected: 'passage', before: '', after: '' })
+    await saveReadingPlace(book.id, 2, { id: 'one', chapter: 2, selected: 'passage', before: '', after: '' })
     const existing = await addBook(book)
     expect(existing.chapter).toBe(2)
-    expect(existing.bookmark?.selected).toBe('passage')
+    expect(existing.bookmarks?.[0]?.selected).toBe('passage')
     expect((await listBooks()).filter((item) => item.id === book.id)).toHaveLength(1)
     await removeBook(book.id)
     expect((await listBooks()).find((item) => item.id === book.id)).toBeUndefined()
+  })
+
+  it('retains existing bookmarks and removes only the chosen bookmark across reloads', async () => {
+    const book: StoredBook = {
+      id: 'bookmarks', title: 'Book', file: new Blob(['book']), chapter: 0,
+      bookmark: { chapter: 0, selected: 'old passage', before: '', after: '' },
+    }
+    await addBook(book)
+    const updated = await saveReadingPlace(book.id, 1, {
+      id: 'new', chapter: 1, selected: 'new passage', before: '', after: '',
+    })
+    expect(updated.bookmarks?.map((mark) => mark.selected)).toEqual(['old passage', 'new passage'])
+    await removeBookmark(book.id, 'legacy')
+    const saved = (await listBooks()).find((item) => item.id === book.id)!
+    expect(saved.chapter).toBe(1)
+    expect(saved.bookmarks?.map((mark) => mark.selected)).toEqual(['new passage'])
+    expect(saved.bookmark).toBeUndefined()
+    await removeBook(book.id)
+  })
+
+  it('rejects bookmark removal for a missing book', async () => {
+    await expect(removeBookmark('missing-book', 'missing-mark')).rejects.toThrow()
+  })
+
+  it('removes a legacy bookmark without resurrecting it on reload', async () => {
+    const book: StoredBook = {
+      id: 'legacy-book', title: 'Book', file: new Blob(['book']), chapter: 0,
+      bookmark: { chapter: 0, selected: 'old passage', before: '', after: '' },
+    }
+    await addBook(book)
+    expect((await listBooks()).find((item) => item.id === book.id)?.bookmarks?.[0]?.id).toBe('legacy')
+    await removeBookmark(book.id, 'legacy')
+    const saved = (await listBooks()).find((item) => item.id === book.id)!
+    expect(saved.bookmarks).toEqual([])
+    expect(saved.bookmark).toBeUndefined()
+    await removeBook(book.id)
+  })
+
+  it('persists the scroll position for its chapter without overwriting a newer chapter', async () => {
+    const book: StoredBook = { id: 'position', title: 'Book', file: new Blob(['book']), chapter: 0 }
+    await addBook(book)
+    await saveScrollPosition(book.id, 0, 420)
+    expect(await getBook(book.id)).toMatchObject({ chapter: 0, scrollY: 420 })
+    await saveReadingPlace(book.id, 1)
+    await saveScrollPosition(book.id, 0, 900)
+    expect(await getBook(book.id)).toMatchObject({ chapter: 1, scrollY: 0 })
+    await saveScrollPosition(book.id, 1, 180)
+    await saveReadingPlace(book.id, 1, { id: 'mark', chapter: 1, selected: 'text', before: '', after: '' })
+    expect(await getBook(book.id)).toMatchObject({ chapter: 1, scrollY: 180 })
+    await removeBook(book.id)
   })
 })

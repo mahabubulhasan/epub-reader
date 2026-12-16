@@ -1,7 +1,16 @@
-import type { Bookmark, StoredBook } from './types'
+import type { SavedBookmark, StoredBook } from './types'
 
 const databaseName = 'local-epub-library'
 const storeName = 'books'
+
+function normalizeBook(book: StoredBook): StoredBook {
+  if (!book.bookmark) return book
+  const { bookmark, ...rest } = book
+  return {
+    ...rest,
+    bookmarks: [...(book.bookmarks ?? []), { ...bookmark, id: 'legacy' }],
+  }
+}
 
 function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -35,7 +44,17 @@ async function transaction<T>(
 export function listBooks(): Promise<StoredBook[]> {
   return transaction('readonly', (store, set) => {
     const request = store.getAll()
-    request.onsuccess = () => set(request.result as StoredBook[])
+    request.onsuccess = () => set((request.result as StoredBook[]).map(normalizeBook))
+  })
+}
+
+export function getBook(id: string): Promise<StoredBook | undefined> {
+  return transaction('readonly', (store, set) => {
+    const request = store.get(id)
+    request.onsuccess = () => {
+      const book = request.result as StoredBook | undefined
+      set(book ? normalizeBook(book) : undefined)
+    }
   })
 }
 
@@ -44,7 +63,7 @@ export function addBook(book: StoredBook): Promise<StoredBook> {
     const request = store.get(book.id)
     request.onsuccess = () => {
       if (request.result) {
-        set(request.result as StoredBook)
+        set(normalizeBook(request.result as StoredBook))
       } else {
         store.add(book)
         set(book)
@@ -60,7 +79,7 @@ export function removeBook(id: string): Promise<void> {
   })
 }
 
-export function saveReadingPlace(id: string, chapter: number, bookmark?: Bookmark): Promise<StoredBook> {
+export function saveReadingPlace(id: string, chapter: number, bookmark?: SavedBookmark): Promise<StoredBook> {
   return transaction('readwrite', (store, set) => {
     const request = store.get(id)
     request.onsuccess = () => {
@@ -69,7 +88,46 @@ export function saveReadingPlace(id: string, chapter: number, bookmark?: Bookmar
         store.transaction.abort()
         return
       }
-      const updated = { ...book, chapter, ...(bookmark ? { bookmark } : {}) }
+      const current = normalizeBook(book)
+      const updated = {
+        ...current,
+        chapter,
+        ...(chapter !== current.chapter ? { scrollY: 0 } : {}),
+        ...(bookmark ? { bookmarks: [...(current.bookmarks ?? []), bookmark] } : {}),
+      }
+      store.put(updated)
+      set(updated)
+    }
+  })
+}
+
+export function saveScrollPosition(id: string, chapter: number, scrollY: number): Promise<void> {
+  if (!Number.isFinite(scrollY) || scrollY < 0) return Promise.reject(new Error('Invalid reading position.'))
+  return transaction('readwrite', (store, set) => {
+    const request = store.get(id)
+    request.onsuccess = () => {
+      const book = request.result as StoredBook | undefined
+      if (!book) {
+        store.transaction.abort()
+        return
+      }
+      if (book.chapter === chapter) store.put({ ...book, scrollY })
+      set(undefined)
+    }
+  })
+}
+
+export function removeBookmark(id: string, bookmarkId: string): Promise<StoredBook> {
+  return transaction('readwrite', (store, set) => {
+    const request = store.get(id)
+    request.onsuccess = () => {
+      const book = request.result as StoredBook | undefined
+      if (!book) {
+        store.transaction.abort()
+        return
+      }
+      const current = normalizeBook(book)
+      const updated = { ...current, bookmarks: (current.bookmarks ?? []).filter((bookmark) => bookmark.id !== bookmarkId) }
       store.put(updated)
       set(updated)
     }

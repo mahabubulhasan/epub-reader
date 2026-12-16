@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { filterStyles, findBookFragment, renderChapter } from '../content'
 import { bookmarkSelection, restoreBookmark } from '../position'
-import type { Bookmark, ContentsEntry, OpenBook, StoredBook } from '../types'
+import type { Bookmark, ContentsEntry, OpenBook, SavedBookmark, StoredBook } from '../types'
 
 interface Props {
   book: OpenBook
@@ -10,6 +10,8 @@ interface Props {
   onLibrary: () => void
   onChapter: (chapter: number) => void
   onBookmark: (bookmark: Bookmark) => Promise<void>
+  onRemoveBookmark: (bookmarkId: string) => Promise<void>
+  onPosition: (bookId: string, chapter: number, scrollY: number) => void
 }
 
 function findEntry(root: HTMLElement, entry: ContentsEntry): Element | undefined {
@@ -42,7 +44,7 @@ function ContentsList({ entries, onNavigate, chapter, level = 0 }: {
   )
 }
 
-export function Reader({ book, stored, busy, onLibrary, onChapter, onBookmark }: Props) {
+export function Reader({ book, stored, busy, onLibrary, onChapter, onBookmark, onRemoveBookmark, onPosition }: Props) {
   const root = useRef<HTMLElement>(null)
   const [textOnly, setTextOnly] = useState(false)
   const [message, setMessage] = useState('')
@@ -50,8 +52,15 @@ export function Reader({ book, stored, busy, onLibrary, onChapter, onBookmark }:
   const [css, setCss] = useState('')
   const [cssWarning, setCssWarning] = useState('')
   const pendingEntry = useRef<ContentsEntry | null>(null)
-  const restoreRequested = useRef(true)
+  const bookmarks = stored.bookmarks ?? []
+  const savedScroll = typeof stored.scrollY === 'number' && Number.isFinite(stored.scrollY) && stored.scrollY >= 0
+    ? stored.scrollY : null
+  const initialScroll = useRef<number | null>(savedScroll)
+  const restoringScroll = useRef(savedScroll !== null)
+  const pendingBookmark = useRef<SavedBookmark | null>(savedScroll === null ? bookmarks.at(-1) ?? null : null)
   const previousChapter = useRef(stored.chapter)
+  const positionCallback = useRef(onPosition)
+  positionCallback.current = onPosition
   const chapter = book.chapters[stored.chapter]
 
   useEffect(() => {
@@ -72,24 +81,33 @@ export function Reader({ book, stored, busy, onLibrary, onChapter, onBookmark }:
     const chapterChanged = previousChapter.current !== stored.chapter
     previousChapter.current = stored.chapter
     let urls: string[] = []
+    let restoreFrame: number | undefined
     try {
       const rendered = renderChapter(book, chapter, textOnly)
       urls = rendered.urls
       element.replaceChildren(rendered.content)
       setRenderError('')
-      if (pendingEntry.current) {
+      if (initialScroll.current !== null && !chapterChanged) {
+        const scrollY = initialScroll.current
+        restoringScroll.current = true
+        restoreFrame = window.requestAnimationFrame(() => {
+          window.scrollTo({ top: scrollY, behavior: 'instant' })
+          initialScroll.current = null
+          restoringScroll.current = false
+        })
+      } else if (pendingEntry.current) {
         const target = findEntry(element, pendingEntry.current)
         if (target) target.scrollIntoView({ block: 'start' })
         else setMessage('That contents entry could not be located in the displayed chapter.')
         pendingEntry.current = null
-      } else if (restoreRequested.current && stored.bookmark?.chapter === stored.chapter) {
+      } else if (pendingBookmark.current?.chapter === stored.chapter) {
         try {
-          restoreBookmark(element, stored.bookmark)
+          restoreBookmark(element, pendingBookmark.current)
           setMessage('Your saved passage is selected. Start Edge Read Aloud from the selection.')
         } catch (error) {
           setMessage(error instanceof Error ? error.message : String(error))
         }
-        restoreRequested.current = false
+        pendingBookmark.current = null
       } else if (chapterChanged) {
         window.scrollTo({ top: 0, behavior: 'instant' })
       }
@@ -97,14 +115,42 @@ export function Reader({ book, stored, busy, onLibrary, onChapter, onBookmark }:
       element.replaceChildren()
       setRenderError(error instanceof Error ? error.message : String(error))
     }
-    return () => { for (const url of urls) URL.revokeObjectURL(url) }
+    return () => {
+      if (restoreFrame !== undefined) window.cancelAnimationFrame(restoreFrame)
+      restoringScroll.current = false
+      for (const url of urls) URL.revokeObjectURL(url)
+    }
   }, [book, chapter, stored.chapter, textOnly])
+
+  useEffect(() => {
+    let timer: number | undefined
+    let pending: number | undefined
+    function flush() {
+      if (timer !== undefined) window.clearTimeout(timer)
+      timer = undefined
+      if (pending === undefined) return
+      positionCallback.current(stored.id, stored.chapter, pending)
+      pending = undefined
+    }
+    function onScroll() {
+      if (restoringScroll.current) return
+      pending = Math.max(0, window.scrollY)
+      if (timer === undefined) timer = window.setTimeout(flush, 250)
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('pagehide', flush)
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('pagehide', flush)
+      flush()
+    }
+  }, [stored.id, stored.chapter])
 
   function navigate(index: number, entry?: ContentsEntry, isChapter = false) {
     if (busy) return
     if (index !== stored.chapter) {
       pendingEntry.current = isChapter ? null : entry ?? null
-      restoreRequested.current = false
+      pendingBookmark.current = null
       onChapter(index)
       return
     }
@@ -127,19 +173,28 @@ export function Reader({ book, stored, busy, onLibrary, onChapter, onBookmark }:
     }
   }
 
-  function showBookmark() {
-    if (!stored.bookmark) return
-    if (stored.bookmark.chapter !== stored.chapter) {
+  function showBookmark(bookmark: SavedBookmark) {
+    if (bookmark.chapter !== stored.chapter) {
       pendingEntry.current = null
-      restoreRequested.current = true
-      onChapter(stored.bookmark.chapter)
+      pendingBookmark.current = bookmark
+      onChapter(bookmark.chapter)
     } else if (root.current) {
       try {
-        restoreBookmark(root.current, stored.bookmark)
+        restoreBookmark(root.current, bookmark)
         setMessage('Your saved passage is selected. Start Edge Read Aloud from the selection.')
       } catch (error) {
         setMessage(error instanceof Error ? error.message : String(error))
       }
+    }
+  }
+
+  async function deleteBookmark(bookmark: SavedBookmark) {
+    try {
+      await onRemoveBookmark(bookmark.id)
+      if (pendingBookmark.current?.id === bookmark.id) pendingBookmark.current = null
+      setMessage('Bookmark removed.')
+    } catch (error) {
+      setMessage(`Could not remove bookmark: ${error instanceof Error ? error.message : String(error)}`)
     }
   }
 
@@ -160,15 +215,34 @@ export function Reader({ book, stored, busy, onLibrary, onChapter, onBookmark }:
           <span className="chapter-counter">CHAPTER {stored.chapter + 1} OF {book.chapters.length}</span>
           <div className="toolbar-actions">
             <button onClick={() => void mark()} disabled={busy}>Mark passage</button>
-            <button onClick={showBookmark} disabled={busy || !stored.bookmark}>Go to bookmark</button>
+            <button onClick={() => { const latest = bookmarks.at(-1); if (latest) showBookmark(latest) }} disabled={busy || bookmarks.length === 0}>Go to bookmark</button>
             <button className={textOnly ? 'selected-button' : ''} onClick={() => {
               if (!window.confirm('Stop Edge Read Aloud before changing the reading view. Continue?')) return
               setTextOnly(!textOnly)
-              restoreRequested.current = false
+              pendingBookmark.current = null
             }}>{textOnly ? 'Full view' : 'Text-only view'}</button>
           </div>
         </div>
         <div className="reading-body">
+          <details className="bookmarks">
+            <summary>Bookmarks ({bookmarks.length})</summary>
+            {bookmarks.length === 0 ? <p>No bookmarks yet.</p> : (
+              <ul>
+                {bookmarks.map((bookmark, index) => (
+                  <li key={bookmark.id}>
+                    <div className="bookmark-details">
+                      <strong>{book.chapters[bookmark.chapter]?.title ?? `Chapter ${bookmark.chapter + 1}`}</strong>
+                      <p>{bookmark.selected}</p>
+                    </div>
+                    <div className="bookmark-actions">
+                      <button disabled={busy} onClick={() => showBookmark(bookmark)} aria-label={`Go to bookmark ${index + 1}`}>Go to</button>
+                      <button disabled={busy} onClick={() => void deleteBookmark(bookmark)} aria-label={`Remove bookmark ${index + 1}`}>Remove</button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </details>
           {textOnly && <p className="notice">Text-only view hides identified tables, figures, and images. Some charts may not be recognized. Switch to full view to inspect them.</p>}
           {book.warnings.map((warning, index) => <p className="notice" key={index}>{warning}</p>)}
           {cssWarning && <p className="notice">{cssWarning}</p>}
