@@ -1,4 +1,4 @@
-import { act, createElement } from 'react'
+import { act, createElement, StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Reader } from '../src/components/Reader'
@@ -28,6 +28,36 @@ describe('chapter navigation', () => {
   afterEach(() => {
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
+  })
+
+  it('updates the browser title for each chapter and restores it when leaving the reader', () => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+    vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    const originalTitle = document.title
+    document.title = 'EPUB Reader'
+    const container = document.createElement('div')
+    document.body.append(container)
+    const root = createRoot(container)
+    const stored: StoredBook = { id: 'book', title: 'Book', file: new Blob(), chapter: 0 }
+    const render = (chapter: number) => root.render(createElement(StrictMode, null, createElement(Reader, {
+      book, stored: { ...stored, chapter }, busy: false, darkMode: false,
+      onLibrary: vi.fn(), onChapter: vi.fn(), onBookmark: vi.fn(), onRemoveBookmark: vi.fn(), onPosition: vi.fn(),
+    })))
+    try {
+      act(() => render(0))
+      expect(document.title).toBe('First - Book - EPUB Reader')
+      act(() => render(1))
+      expect(document.title).toBe('Second - Book - EPUB Reader')
+      act(() => render(10))
+      expect(document.title).toBe('EPUB Reader')
+      act(() => render(0))
+      act(() => root.render(null))
+      expect(document.title).toBe('EPUB Reader')
+    } finally {
+      act(() => root.unmount())
+      document.title = originalTitle
+      container.remove()
+    }
   })
 
   it('restores the saved position instead of an older bookmark', () => {

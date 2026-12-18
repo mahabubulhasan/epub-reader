@@ -91,6 +91,13 @@ export function Reader({ book, stored, busy, darkMode, onLibrary, onChapter, onB
   }
 
   useEffect(() => {
+    if (!chapter) return
+    const previousTitle = document.title
+    document.title = `${chapter.title} - ${book.title} - EPUB Reader`
+    return () => { document.title = previousTitle }
+  }, [book.title, chapter])
+
+  useEffect(() => {
     if (!message?.autoHide) return
     const fadeTimer = window.setTimeout(() => setFadingNotice(true), 3000)
     const hideTimer = window.setTimeout(() => setNotice(null), 3400)
