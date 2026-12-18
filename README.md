@@ -16,14 +16,17 @@ local EPUB to add it to the browser library. The reader saves the current
 chapter and approximate scroll position for reopening; this is not Edge's
 spoken position. Select text and use the floating **Bookmark** button
 to save a manual bookmark; this is not Edge's spoken position. Open **Bookmarks**
-to view, visit, or remove individual bookmarks. Stop Read Aloud
+to view, visit, or remove individual bookmarks, or copy or download all
+bookmarks for the current book as Markdown. Clipboard access requires a secure
+context and browser permission. The export is for reading or sharing, not
+restoring bookmarks. Stop Read Aloud
 manually: Edge may continue past a chapter. Full view may read visual material.
 Text-only view omits identified
 tables, figures, and images; some visual material may not be recognized.
 
 Books and bookmarks are stored in IndexedDB for this browser and site origin.
 Clearing browser data, storage eviction, or changing the origin can lose them.
-Keep the original EPUBs: there is no backup or cross-device synchronization.
+Keep the original EPUBs: there is no automatic backup or cross-device synchronization.
 Removing a book from the library does not delete the original file.
 Use the header toggle to switch light and dark modes. The choice is saved in
 this browser for this site and is lost if site data is cleared. Dark mode

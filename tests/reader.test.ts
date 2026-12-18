@@ -292,6 +292,65 @@ describe('chapter navigation', () => {
     container.remove()
   })
 
+  it('copies and downloads all bookmarks as the same escaped Markdown and reports clipboard errors', async () => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    vi.stubGlobal('navigator', { clipboard: { writeText } })
+    const createObjectURL = vi.fn().mockReturnValue('blob:bookmarks')
+    const revokeObjectURL = vi.fn()
+    vi.stubGlobal('URL', { createObjectURL, revokeObjectURL })
+    const clickLink = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    const container = document.createElement('div')
+    document.body.append(container)
+    const root = createRoot(container)
+    const exportBook: OpenBook = {
+      ...book, title: 'Book [notes]',
+      chapters: [book.chapters[0]!, { ...book.chapters[1]!, title: 'Second *part*' }],
+    }
+    const stored: StoredBook = {
+      id: 'book', title: 'Book', file: new Blob(), chapter: 0,
+      bookmarks: [
+        { id: 'first', chapter: 1, selected: 'Hello *world*\n  <tag>\n\n# line', before: '', after: '' },
+        { id: 'second', chapter: 9, selected: 'Another passage.', before: '', after: '' },
+      ],
+    }
+    const render = (value: StoredBook) => root.render(createElement(Reader, {
+      book: exportBook, stored: value, busy: false, darkMode: false, onLibrary: vi.fn(), onChapter: vi.fn(),
+      onBookmark: vi.fn(), onRemoveBookmark: vi.fn(), onPosition: vi.fn(),
+    }))
+    try {
+      act(() => render({ ...stored, bookmarks: [] }))
+      expect(container.querySelector<HTMLButtonElement>('[aria-label="Copy bookmarks as Markdown"]')!.disabled).toBe(true)
+      expect(container.querySelector<HTMLButtonElement>('[aria-label="Download bookmarks as Markdown"]')!.disabled).toBe(true)
+      act(() => render(stored))
+      await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Copy bookmarks as Markdown"]')!.click())
+      const expected = '# Book \\[notes\\]\n\n## Second \\*part\\*\n\n> Hello \\*world\\*\n> &#32;&#32;&lt;tag&gt;\n> \n> \\# line\n\n## Chapter 10\n\n> Another passage\\.\n'
+      expect(writeText).toHaveBeenCalledExactlyOnceWith(expected)
+      vi.useFakeTimers()
+      act(() => container.querySelector<HTMLButtonElement>('[aria-label="Download bookmarks as Markdown"]')!.click())
+      const blob: Blob = createObjectURL.mock.calls[0]![0]
+      act(() => vi.advanceTimersByTime(1000))
+      expect(revokeObjectURL).toHaveBeenCalledExactlyOnceWith('blob:bookmarks')
+      vi.useRealTimers()
+      const downloaded = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(String(reader.result))
+        reader.onerror = () => reject(reader.error)
+        reader.readAsText(blob)
+      })
+      expect(downloaded).toBe(expected)
+      expect(blob.type).toBe('text/markdown;charset=utf-8')
+      expect(clickLink.mock.contexts[0]?.download).toBe('Book [notes]-bookmarks.md')
+      writeText.mockRejectedValueOnce(new Error('Permission denied'))
+      await act(async () => container.querySelector<HTMLButtonElement>('[aria-label="Copy bookmarks as Markdown"]')!.click())
+      expect(container.querySelector('.floating-notice')?.textContent).toContain('Could not copy bookmarks: Permission denied')
+    } finally {
+      act(() => root.unmount())
+      vi.useRealTimers()
+      container.remove()
+    }
+  })
+
   it('saves the selected passage with the floating Bookmark button and reports missing selection', async () => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
     const container = document.createElement('div')

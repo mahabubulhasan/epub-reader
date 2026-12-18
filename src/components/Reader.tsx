@@ -15,6 +15,26 @@ interface Props {
   onPosition: (bookId: string, chapter: number, scrollY: number) => void
 }
 
+function markdownText(text: string): string {
+  return text.replace(/[\\`*_{}\[\]()#+\-.!|~]/g, '\\$&')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+}
+
+function bookmarksMarkdown(book: OpenBook, bookmarks: SavedBookmark[]): string {
+  const heading = (text: string) => markdownText(text.replace(/\s+/g, ' ').trim())
+  const passages = bookmarks.map((bookmark) => {
+    const title = book.chapters[bookmark.chapter]?.title ?? `Chapter ${bookmark.chapter + 1}`
+    const quote = bookmark.selected.replace(/\r\n?/g, '\n').split('\n').map((line) => {
+      const escaped = markdownText(line).replace(/^[ \t]+/, (space) =>
+        space.replace(/ /g, '&#32;').replace(/\t/g, '&#9;'),
+      )
+      return `> ${escaped}`
+    }).join('\n')
+    return `## ${heading(title)}\n\n${quote}`
+  })
+  return `# ${heading(book.title)}\n\n${passages.join('\n\n')}\n`
+}
+
 function findEntry(root: HTMLElement, entry: ContentsEntry): Element | undefined {
   const section = [...root.querySelectorAll('[data-book-section]')].find((element) =>
     element.getAttribute('data-book-section') === entry.path,
@@ -215,6 +235,36 @@ export function Reader({ book, stored, busy, darkMode, onLibrary, onChapter, onB
     }
   }
 
+  async function copyBookmarks() {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard access requires a secure connection and browser permission.')
+      await navigator.clipboard.writeText(bookmarksMarkdown(book, bookmarks))
+      setMessage('Bookmarks copied as Markdown.', true)
+    } catch (error) {
+      setMessage(`Could not copy bookmarks: ${error instanceof Error ? error.message : String(error)}`)
+    }
+  }
+
+  function downloadBookmarks() {
+    let url: string | undefined
+    try {
+      const markdown = bookmarksMarkdown(book, bookmarks)
+      url = URL.createObjectURL(new Blob([markdown], { type: 'text/markdown;charset=utf-8' }))
+      const link = document.createElement('a')
+      link.href = url
+      const filename = book.title.replace(/[<>:"/\\|?*\x00-\x1f]/g, '').trim().replace(/[. ]+$/, '').slice(0, 100)
+      link.download = `${filename || 'book'}-bookmarks.md`
+      link.click()
+    } catch (error) {
+      setMessage(`Could not download bookmarks: ${error instanceof Error ? error.message : String(error)}`)
+    } finally {
+      if (url) {
+        const objectUrl = url
+        window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000)
+      }
+    }
+  }
+
   if (!chapter) return <main className="reader-error"><p role="alert">The saved chapter is no longer available.</p><button onClick={onLibrary}>Back to library</button></main>
   return (
     <div className="reader-layout">
@@ -242,6 +292,18 @@ export function Reader({ book, stored, busy, darkMode, onLibrary, onChapter, onB
         <div className="reading-body">
           <details className="bookmarks">
             <summary>{`Bookmarks (${bookmarks.length})`}</summary>
+            <div className="bookmark-export">
+              <button type="button" disabled={busy || bookmarks.length === 0} onClick={() => void copyBookmarks()} aria-label="Copy bookmarks as Markdown" title="Copy bookmarks as Markdown">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
+                </svg>
+              </button>
+              <button type="button" disabled={busy || bookmarks.length === 0} onClick={downloadBookmarks} aria-label="Download bookmarks as Markdown" title="Download bookmarks as Markdown">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M12 3v12m-4-4 4 4 4-4M4 17v3h16v-3" />
+                </svg>
+              </button>
+            </div>
             {bookmarks.length === 0 ? <p>No bookmarks yet.</p> : (
               <ul>
                 {bookmarks.map((bookmark, index) => (

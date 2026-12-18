@@ -90,6 +90,9 @@ h1, h2, h3, p { margin-top: 0; }
 .bookmark-button:hover:not(:disabled) { background: #234b39; }
 .bookmarks { border: 1px solid #e0e9df; border-radius: 7px; background: #fff; color: #54705d; font-size: 12px; }
 .bookmarks summary { padding: 11px 14px; cursor: pointer; font-weight: 650; }
+.bookmark-export { display: flex; justify-content: flex-end; gap: 6px; padding: 0 14px 10px; }
+.bookmark-export button { display: grid; place-items: center; width: 34px; height: 34px; padding: 7px; border: 1px solid #e0e9df; border-radius: 7px; background: #fff; color: #54705d; }
+.bookmark-export svg { width: 18px; height: 18px; }
 .bookmarks > p { margin: 0; padding: 0 14px 14px; }
 .bookmarks ul { margin: 0; padding: 0 14px; list-style: none; }
 .bookmarks li { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 12px 0; border-top: 1px solid #e9eee8; }
@@ -132,6 +135,7 @@ h1, h2, h3, p { margin-top: 0; }
 .app[data-theme="dark"] .toolbar-actions button,
 .app[data-theme="dark"] .chapter-navigation button,
 .app[data-theme="dark"] .reader-error button,
+.app[data-theme="dark"] .bookmark-export button,
 .app[data-theme="dark"] .bookmark-actions button { background: #26352b; border-color: #526a57; color: #e2eee4; }
 .app[data-theme="dark"] .profile-mark { background: #304337; border-color: #526a57; color: #d3e6d6; }
 .app[data-theme="dark"] .drop-zone { background: #213128; border-color: #66836c; }
