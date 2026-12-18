@@ -328,6 +328,49 @@ describe('chapter navigation', () => {
     }
   })
 
+  it('fades and hides bookmark confirmation, restarting the timer for another save without hiding errors', async () => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+    vi.useFakeTimers()
+    const container = document.createElement('div')
+    document.body.append(container)
+    const root = createRoot(container)
+    const onBookmark = vi.fn().mockResolvedValue(undefined)
+    const stored: StoredBook = { id: 'book', title: 'Book', file: new Blob(), chapter: 0 }
+    try {
+      act(() => root.render(createElement(Reader, {
+        book, stored, busy: false, darkMode: false, onLibrary: vi.fn(), onChapter: vi.fn(),
+        onBookmark, onRemoveBookmark: vi.fn(), onPosition: vi.fn(),
+      })))
+      const range = document.createRange()
+      range.selectNodeContents(container.querySelector('.book-content p')!)
+      window.getSelection()!.removeAllRanges()
+      window.getSelection()!.addRange(range)
+      const button = container.querySelector<HTMLButtonElement>('.bookmark-button')!
+      await act(async () => button.click())
+      act(() => vi.advanceTimersByTime(2800))
+      await act(async () => button.click())
+      act(() => vi.advanceTimersByTime(300))
+      expect(container.querySelector('.floating-notice')?.classList.contains('is-fading')).toBe(false)
+      act(() => vi.advanceTimersByTime(2700))
+      expect(container.querySelector('.floating-notice')?.classList.contains('is-fading')).toBe(true)
+      act(() => vi.advanceTimersByTime(400))
+      expect(container.querySelector('.floating-notice')).toBeNull()
+
+      await act(async () => button.click())
+      act(() => vi.advanceTimersByTime(3100))
+      onBookmark.mockRejectedValueOnce(new Error('Storage unavailable'))
+      await act(async () => button.click())
+      act(() => vi.advanceTimersByTime(4000))
+      expect(container.querySelector('.floating-notice')?.textContent).toContain('Storage unavailable')
+      expect(container.querySelector('.floating-notice')?.classList.contains('is-fading')).toBe(false)
+    } finally {
+      window.getSelection()!.removeAllRanges()
+      act(() => root.unmount())
+      vi.useRealTimers()
+      container.remove()
+    }
+  })
+
   it('reports a bookmark removal failure without hiding the bookmark', async () => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
     const container = document.createElement('div')

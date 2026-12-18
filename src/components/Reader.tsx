@@ -48,7 +48,8 @@ function ContentsList({ entries, onNavigate, chapter, level = 0 }: {
 export function Reader({ book, stored, busy, darkMode, onLibrary, onChapter, onBookmark, onRemoveBookmark, onPosition }: Props) {
   const root = useRef<HTMLElement>(null)
   const [textOnly, setTextOnly] = useState(false)
-  const [message, setMessage] = useState('')
+  const [message, setNotice] = useState<{ text: string; autoHide: boolean } | null>(null)
+  const [fadingNotice, setFadingNotice] = useState(false)
   const [renderError, setRenderError] = useState('')
   const [css, setCss] = useState('')
   const [cssWarning, setCssWarning] = useState('')
@@ -63,6 +64,21 @@ export function Reader({ book, stored, busy, darkMode, onLibrary, onChapter, onB
   const positionCallback = useRef(onPosition)
   positionCallback.current = onPosition
   const chapter = book.chapters[stored.chapter]
+
+  function setMessage(text: string, autoHide = false) {
+    setFadingNotice(false)
+    setNotice(text ? { text, autoHide } : null)
+  }
+
+  useEffect(() => {
+    if (!message?.autoHide) return
+    const fadeTimer = window.setTimeout(() => setFadingNotice(true), 3000)
+    const hideTimer = window.setTimeout(() => setNotice(null), 3400)
+    return () => {
+      window.clearTimeout(fadeTimer)
+      window.clearTimeout(hideTimer)
+    }
+  }, [message])
 
   useEffect(() => {
     try {
@@ -168,7 +184,7 @@ export function Reader({ book, stored, busy, darkMode, onLibrary, onChapter, onB
     if (!root.current) return
     try {
       await onBookmark(bookmarkSelection(root.current, stored.chapter))
-      setMessage('Passage marked. It can be restored when you return.')
+      setMessage('Passage marked. It can be restored when you return.', true)
     } catch (error) {
       setMessage(error instanceof Error ? error.message : String(error))
     }
@@ -256,8 +272,8 @@ export function Reader({ book, stored, busy, darkMode, onLibrary, onChapter, onB
         </div>
       </main>
       <div className="floating-bookmark">
-        {message && <div className="notice floating-notice">
-          <span role="status">{message}</span>
+        {message && <div className={`notice floating-notice${fadingNotice ? ' is-fading' : ''}`}>
+          <span role="status">{message.text}</span>
           <button type="button" className="dismiss-notice" onClick={() => setMessage('')} aria-label="Dismiss message">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               <path d="M6 6l12 12M18 6 6 18" />

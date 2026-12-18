@@ -80,7 +80,9 @@ h1, h2, h3, p { margin-top: 0; }
 .reading-body { max-width: 850px; margin: 0 auto; padding: 35px 46px 110px; }
 .floating-bookmark { position: fixed; z-index: 10; right: max(20px, env(safe-area-inset-right)); bottom: max(20px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; max-width: min(320px, calc(100vw - 40px)); }
 .floating-bookmark .notice { margin: 0; box-shadow: 0 3px 14px #1d302826; }
-.floating-notice { display: flex; align-items: flex-start; gap: 8px; }
+.floating-notice { display: flex; align-items: flex-start; gap: 8px; opacity: 1; transition: opacity 400ms ease; }
+.floating-notice.is-fading { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .floating-notice { transition: none; } }
 .dismiss-notice { flex: 0 0 auto; display: grid; place-items: center; width: 28px; height: 28px; margin: -4px -6px -4px 0; padding: 5px; border: 0; border-radius: 4px; background: transparent; color: inherit; }
 .dismiss-notice:hover { background: #00000014; }
 .dismiss-notice svg { width: 18px; height: 18px; }
