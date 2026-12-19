@@ -349,7 +349,12 @@ export function Reader({ book, stored, busy, darkMode, onLibrary, onChapter, onB
             </svg>
           </button>
         </div>}
-        <button className="bookmark-button" type="button" onClick={() => void mark()} disabled={busy}>Bookmark</button>
+        <button className="bookmark-button" type="button" onClick={() => void mark()} disabled={busy} aria-label="Bookmark">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M6 3h12v18l-6-4-6 4z" />
+          </svg>
+          <span className="bookmark-button-label" aria-hidden="true">Bookmark</span>
+        </button>
       </div>
     </div>
   )

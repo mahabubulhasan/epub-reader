@@ -87,8 +87,12 @@ h1, h2, h3, p { margin-top: 0; }
 .dismiss-notice { flex: 0 0 auto; display: grid; place-items: center; width: 28px; height: 28px; margin: -4px -6px -4px 0; padding: 5px; border: 0; border-radius: 4px; background: transparent; color: inherit; }
 .dismiss-notice:hover { background: #00000014; }
 .dismiss-notice svg { width: 18px; height: 18px; }
-.bookmark-button { min-height: 46px; padding: 0 20px; border: 1px solid #315f49; border-radius: 24px; background: #315f49; color: #fff; font-size: 13px; font-weight: 650; box-shadow: 0 4px 14px #1d30284d; }
+.bookmark-button { display: flex; align-items: center; justify-content: center; min-width: 46px; min-height: 46px; padding: 0 12px; border: 1px solid #315f49; border-radius: 24px; background: #315f49; color: #fff; font-size: 13px; font-weight: 650; box-shadow: 0 4px 14px #1d30284d; }
+.bookmark-button svg { flex: 0 0 20px; width: 20px; height: 20px; }
+.bookmark-button-label { max-width: 0; overflow: hidden; opacity: 0; white-space: nowrap; transition: max-width 200ms ease, margin-left 200ms ease, opacity 200ms ease; }
+.bookmark-button:hover .bookmark-button-label, .bookmark-button:focus-visible .bookmark-button-label { max-width: 8em; margin-left: 8px; opacity: 1; }
 .bookmark-button:hover:not(:disabled) { background: #234b39; }
+@media (prefers-reduced-motion: reduce) { .bookmark-button-label { transition: none; } }
 .bookmarks { border: 1px solid #e0e9df; border-radius: 7px; background: #fff; color: #54705d; font-size: 12px; }
 .bookmarks summary { padding: 11px 14px; cursor: pointer; font-weight: 650; }
 .bookmark-export { display: flex; justify-content: flex-end; gap: 6px; padding: 0 14px 10px; }

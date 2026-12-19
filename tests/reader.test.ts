@@ -395,6 +395,8 @@ describe('chapter navigation', () => {
       })))
       const button = container.querySelector<HTMLButtonElement>('.bookmark-button')!
       expect(button.textContent).toBe('Bookmark')
+      expect(button.getAttribute('aria-label')).toBe('Bookmark')
+      expect(button.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true')
       window.getSelection()!.removeAllRanges()
       await act(async () => button.click())
       expect(container.querySelector('.floating-bookmark [role="status"]')?.textContent).toContain('Select a passage')
