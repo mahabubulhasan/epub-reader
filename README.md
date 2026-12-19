@@ -32,6 +32,11 @@ Use the header toggle to switch light and dark modes. The choice is saved in
 this browser for this site and is lost if site data is cleared. Dark mode
 overrides book text and background colors, so some formatting may differ.
 
+The app is installable as a PWA in supported browsers. After the first visit,
+use the browser menu to install or add it to the desktop. The service worker
+caches the app shell and supports reopening the app offline; imported EPUBs
+remain available offline through the browser's IndexedDB library.
+
 The app is designed to process books locally, but its no-network safety gate
 has not yet been comprehensively verified. Edge's Read Aloud is a separate
 browser feature; its voice services may send text over the network, depending

@@ -147,7 +147,13 @@ export default function App() {
     <div className="app" data-theme={theme}>
       <header className="app-header">
         <button className="brand" onClick={() => setActive(undefined)} aria-label="EPUB Reader library">
-          <span className="brand-mark" aria-hidden="true">▧</span><span>epub<span className="brand-accent">reader</span></span>
+          <span className="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M12 5.2c-2.5-1.7-5.2-2-8-1.2v11.8c2.8-.8 5.5-.5 8 1.2V5.2Z" />
+              <path d="M12 5.2c2.5-1.7 5.2-2 8-1.2v11.8c-2.8-.8-5.5-.5-8 1.2V5.2Z" />
+              <path d="M17.1 4.9v5.2l-1.6-1.2-1.6 1.2V5.5" />
+            </svg>
+          </span><span>epub<span className="brand-accent">reader</span></span>
         </button>
         <div className="header-right">
           <span className="privacy-indicator"><i /> Stored in this browser</span>
