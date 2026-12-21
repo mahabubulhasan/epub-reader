@@ -39,7 +39,11 @@ overrides book text and background colors, so some formatting may differ.
 The app is installable as a PWA in supported browsers. After the first visit,
 use the browser menu to install or add it to the desktop. The service worker
 caches the app shell and supports reopening the app offline; imported EPUBs
-remain available offline through the browser's IndexedDB library.
+remain available offline through the browser's IndexedDB library. Each build
+versions the app cache, and updates are applied on a later visit or reload
+without interrupting an open reader. Existing installations may need an extra
+reload for the first update. The hosting CDN may delay updates until its
+cached files are refreshed.
 
 The app is designed to process books locally. Its content security policy
 allows connections to the app's own origin, but blocks connections to other

@@ -37,48 +37,94 @@ test('allows same-origin icon connections while blocking other origins', async (
   expect(externalRequests).toBe(0)
 })
 
-test('updates the cached app shell for an existing service worker', async ({ page }) => {
-  const html = await readFile('index.html', 'utf8')
+test('updates each deployment without reloading open pages and retains offline assets', async ({ page, context }) => {
   const worker = await readFile('public/sw.js', 'utf8')
-  const manifest = await readFile('public/manifest.webmanifest')
   const icon = await readFile('public/icons/icon-512.png')
-  let updated = false
+  const legacyWorker = `
+    const name = 'epub-reader-v2';
+    self.addEventListener('install', event => event.waitUntil((async () => {
+      const cache = await caches.open(name);
+      await cache.addAll(['./', './manifest.webmanifest', './icons/icon-512.png']);
+      await self.skipWaiting();
+    })()));
+    self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
+    self.addEventListener('fetch', event => {
+      if (event.request.method !== 'GET') return;
+      event.respondWith((async () => {
+        const cache = await caches.open(name);
+        const cached = await cache.match(event.request);
+        if (cached) return cached;
+        const response = await fetch(event.request);
+        if (response.ok && event.request.url.startsWith(self.registration.scope)) await cache.put(event.request, response.clone());
+        return response;
+      })());
+    });
+  `
+  let version = 1
+  const iconRequests: number[] = []
   const server = createServer((request, response) => {
-    response.setHeader('Cache-Control', 'no-store')
-    if (request.url === '/') {
+    response.setHeader('Cache-Control', 'public, max-age=31536000')
+    if (request.url === '/reader/') {
       response.setHeader('Content-Type', 'text/html')
-      response.end(updated ? html : html.replace("connect-src 'self'", "connect-src 'none'"))
-    } else if (request.url === '/sw.js') {
+      response.end(`<!doctype html><html><head>
+        <link rel="manifest" href="./manifest.webmanifest">
+        <link rel="stylesheet" href="./assets/app-${version}.css">
+        <script defer src="./assets/app-${version}.js"></script>
+        </head><body>Build ${version}</body></html>`)
+    } else if (request.url === '/reader/sw.js') {
       response.setHeader('Content-Type', 'application/javascript')
-      response.end(updated ? worker : worker.replace('epub-reader-v2', 'epub-reader-v1'))
-    } else if (request.url === '/manifest.webmanifest') {
+      response.end(version === 1 ? legacyWorker : worker.replace('__BUILD_ID__', `build-${version}`))
+    } else if (request.url === '/reader/manifest.webmanifest') {
       response.setHeader('Content-Type', 'application/manifest+json')
-      response.end(manifest)
-    } else if (request.url?.startsWith('/icons/')) {
+      response.end(JSON.stringify({ icons: [{ src: './icons/icon-512.png' }] }))
+    } else if (request.url === '/reader/icons/icon-512.png') {
+      iconRequests.push(version)
       response.setHeader('Content-Type', 'image/png')
-      response.end(icon)
+      response.end(Buffer.concat([icon, Buffer.from(`-version-${version}`)]))
+    } else if (request.url === `/reader/assets/app-${version}.js`) {
+      response.setHeader('Content-Type', 'application/javascript')
+      response.end(`document.documentElement.dataset.build = '${version}'`)
+    } else if (request.url === `/reader/assets/app-${version}.css`) {
+      response.setHeader('Content-Type', 'text/css')
+      response.end(`body { --build: ${version}; }`)
     } else {
       response.writeHead(404).end()
     }
   })
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   try {
-    await page.goto(`http://127.0.0.1:${(server.address() as AddressInfo).port}/`)
-    await page.evaluate(async () => { await navigator.serviceWorker.register('./sw.js'); await navigator.serviceWorker.ready })
+    await page.goto(`http://127.0.0.1:${(server.address() as AddressInfo).port}/reader/`)
+    await page.evaluate(async () => {
+      await caches.open('unrelated-cache')
+      await navigator.serviceWorker.register('./sw.js')
+      await navigator.serviceWorker.ready
+    })
     await page.waitForFunction(() => navigator.serviceWorker.controller !== null)
-    expect(await page.evaluate(() => caches.keys())).toContain('epub-reader-v1')
-    updated = true
-    await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration())!.update() })
-    await expect.poll(() => page.evaluate(async () => {
-      const keys = await caches.keys()
-      if (!keys.includes('epub-reader-v2') || keys.includes('epub-reader-v1')) return false
-      const cache = await caches.open('epub-reader-v2')
-      const shell = await cache.match('./')
-      return !!shell && (await shell.text()).includes("connect-src 'self'")
-    })).toBe(true)
+    expect(await page.evaluate(() => caches.keys())).toContain('epub-reader-v2')
+    for (const nextVersion of [2, 3]) {
+      version = nextVersion
+      await page.evaluate(async () => { await (await navigator.serviceWorker.getRegistration())!.update() })
+      await expect.poll(() => page.evaluate(async (next) => {
+        const keys = await caches.keys()
+        const previous = next === 2 ? 'epub-reader-v2' : `epub-reader-build-${next - 1}`
+        return keys.includes(`epub-reader-build-${next}`) && !keys.includes(previous)
+      }, nextVersion)).toBe(true)
+      expect(await page.locator('html').getAttribute('data-build')).toBe(String(nextVersion - 1))
+      await page.reload()
+      await expect(page.locator('html')).toHaveAttribute('data-build', String(nextVersion))
+      expect(await page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--build').trim())).toBe(String(nextVersion))
+      const iconText = await page.evaluate(async () => (await (await fetch('./icons/icon-512.png')).text()).slice(-10))
+      expect(iconText).toBe(`-version-${nextVersion}`)
+      expect(iconRequests).toContain(nextVersion)
+    }
+    expect(await page.evaluate(() => caches.keys())).toContain('unrelated-cache')
+    await context.setOffline(true)
     await page.reload()
-    expect(await page.evaluate(async () => (await fetch('./icons/icon-512.png')).ok)).toBe(true)
+    await expect(page.locator('html')).toHaveAttribute('data-build', '3')
+    expect(await page.evaluate(() => getComputedStyle(document.body).getPropertyValue('--build').trim())).toBe('3')
+    expect(await page.evaluate(async () => (await (await fetch('./icons/icon-512.png')).text()).slice(-10))).toBe('-version-3')
   } finally {
+    await context.setOffline(false)
     await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()))
   }
 })
