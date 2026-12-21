@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { StoredBook } from '../types'
 
+const BOOKS_PER_PAGE = 24
+
 interface Props {
   books: StoredBook[]
   busy: boolean
@@ -31,6 +33,17 @@ function Cover({ book }: { book: StoredBook }) {
 export function Library({ books, busy, onImport, onOpen, onRemove, onError }: Props) {
   const input = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
+  const [search, setSearch] = useState('')
+  const [page, setPage] = useState(1)
+  const query = search.trim().toLowerCase()
+  const filteredBooks = books.filter((book) => book.title.toLowerCase().includes(query))
+  const totalPages = Math.max(1, Math.ceil(filteredBooks.length / BOOKS_PER_PAGE))
+  const currentPage = Math.min(page, totalPages)
+  const visibleBooks = filteredBooks.slice((currentPage - 1) * BOOKS_PER_PAGE, currentPage * BOOKS_PER_PAGE)
+
+  useEffect(() => {
+    setPage((previous) => Math.min(previous, totalPages))
+  }, [totalPages])
 
   function acceptFiles(files: FileList | null) {
     if (!files || files.length !== 1) {
@@ -66,23 +79,39 @@ export function Library({ books, busy, onImport, onOpen, onRemove, onError }: Pr
       </div>
       <input ref={input} className="visually-hidden" type="file" accept=".epub,application/epub+zip"
         onChange={(event) => { acceptFiles(event.currentTarget.files); event.currentTarget.value = '' }} />
+      <div className="library-search">
+        <label htmlFor="library-search">Search by title</label>
+        <input id="library-search" type="search" placeholder="Search books"
+          value={search} onChange={(event) => { setSearch(event.currentTarget.value); setPage(1) }} />
+      </div>
       <div className="section-heading"><h2>Books</h2><span>{books.length} {books.length === 1 ? 'book' : 'books'}</span></div>
       {books.length === 0 ? (
         <div className="empty-library"><div aria-hidden="true">▤</div><h3>Your library is empty</h3><p>Open an EPUB to start reading.</p></div>
+      ) : filteredBooks.length === 0 ? (
+        <div className="empty-library"><h3>No books found</h3><p>Try a different title.</p></div>
       ) : (
-        <div className="book-grid">
-          {books.map((book) => (
-            <article className="book-card" key={book.id}>
-              <button className="book-open" disabled={busy} onClick={() => onOpen(book)} aria-label={`Open ${book.title}`}>
-                <Cover book={book} />
-                <strong className="book-title">{book.title}</strong>
-                <span className="book-author">{book.author || 'Unknown author'}</span>
-              </button>
-              <button className="remove-button" disabled={busy} onClick={() => onRemove(book)}
-                aria-label={`Remove ${book.title} from library`}>Remove</button>
-            </article>
-          ))}
-        </div>
+        <>
+          <div className="book-grid">
+            {visibleBooks.map((book) => (
+              <article className="book-card" key={book.id}>
+                <button className="book-open" disabled={busy} onClick={() => onOpen(book)} aria-label={`Open ${book.title}`}>
+                  <Cover book={book} />
+                  <strong className="book-title">{book.title}</strong>
+                  <span className="book-author">{book.author || 'Unknown author'}</span>
+                </button>
+                <button className="remove-button" disabled={busy} onClick={() => onRemove(book)}
+                  aria-label={`Remove ${book.title} from library`}>Remove</button>
+              </article>
+            ))}
+          </div>
+          {totalPages > 1 && (
+            <nav className="library-pagination" aria-label="Library pages">
+              <button type="button" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>Previous</button>
+              <span>Page {currentPage} of {totalPages}</span>
+              <button type="button" disabled={currentPage === totalPages} onClick={() => setPage(currentPage + 1)}>Next</button>
+            </nav>
+          )}
+        </>
       )}
       <p className="storage-note">Books stay in this browser on this site. Clearing browser data can remove your library and bookmarks; keep your original files.</p>
     </main>

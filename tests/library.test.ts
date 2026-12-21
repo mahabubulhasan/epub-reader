@@ -2,11 +2,70 @@ import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Library } from '../src/components/Library'
+import type { StoredBook } from '../src/types'
 
 describe('library import control', () => {
   afterEach(() => {
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
+  })
+
+  describe('library search and pagination', () => {
+    afterEach(() => {
+      vi.unstubAllGlobals()
+    })
+
+    it('paginates filtered titles and resets to the first page when searching', () => {
+      vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+      const container = document.createElement('div')
+      document.body.append(container)
+      const root = createRoot(container)
+      const books: StoredBook[] = Array.from({ length: 50 }, (_, index) => ({
+        id: String(index), title: `Book ${String(index + 1).padStart(2, '0')}`,
+        author: 'Other author', file: new Blob(), chapter: 0,
+      }))
+      const props = { books, busy: false, onImport: vi.fn(), onError: vi.fn(), onOpen: vi.fn(), onRemove: vi.fn() }
+      const titles = () => Array.from(container.querySelectorAll('.book-title'), (element) => element.textContent)
+      const search = (value: string) => {
+        const input = container.querySelector<HTMLInputElement>('input[type="search"]')!
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+        act(() => {
+          setter.call(input, value)
+          input.dispatchEvent(new Event('input', { bubbles: true }))
+        })
+      }
+      try {
+        act(() => root.render(createElement(Library, props)))
+        expect(titles()).toHaveLength(24)
+        expect(titles()[0]).toBe('Book 01')
+        const next = () => Array.from(container.querySelectorAll<HTMLButtonElement>('.library-pagination button'))[1]
+        act(() => next().click())
+        expect(titles()).toHaveLength(24)
+        expect(titles()[0]).toBe('Book 25')
+        act(() => next().click())
+        expect(titles()).toEqual(['Book 49', 'Book 50'])
+        expect(next().disabled).toBe(true)
+
+        search(' bOoK 1 ')
+        expect(titles()).toEqual(Array.from({ length: 10 }, (_, index) => `Book ${index + 10}`))
+        expect(container.querySelector('.library-pagination')).toBeNull()
+        search('other author')
+        expect(container.textContent).toContain('No books found')
+        search('BOOK')
+        expect(titles()).toHaveLength(24)
+        expect(titles()[0]).toBe('Book 01')
+        act(() => next().click())
+        act(() => next().click())
+        act(() => root.render(createElement(Library, { ...props, books: books.slice(0, 25) })))
+        expect(titles()).toEqual(['Book 25'])
+        expect(container.querySelector('.library-pagination')?.textContent).toContain('Page 2 of 2')
+        act(() => root.render(createElement(Library, props)))
+        expect(titles()[0]).toBe('Book 25')
+      } finally {
+        act(() => root.unmount())
+        container.remove()
+      }
+    })
   })
 
   it('opens the file picker and accepts a dropped EPUB through the same control', () => {

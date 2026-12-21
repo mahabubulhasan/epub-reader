@@ -36,7 +36,10 @@ h1, h2, h3, p { margin-top: 0; }
 .drop-label { display: grid; gap: 3px; }
 .drop-label strong { color: #315f49; font-size: 13px; }
 .drop-label > span { color: #607c68; font-size: 12px; }
-.section-heading { display: flex; align-items: baseline; justify-content: space-between; margin: 36px 0 20px; }
+.library-search { display: grid; gap: 8px; max-width: 360px; margin-top: 36px; }
+.library-search label { color: #54705d; font-size: 12px; font-weight: 650; }
+.library-search input { width: 100%; padding: 10px 12px; border: 1px solid #d5e2d7; border-radius: 7px; background: #fff; color: #23332d; font: inherit; font-size: 14px; }
+.section-heading { display: flex; align-items: baseline; justify-content: space-between; margin: 24px 0 20px; }
 .section-heading h2 { margin: 0; font-family: Georgia, serif; font-size: 24px; font-weight: 500; }
 .section-heading span { color: #9aa79d; font-size: 12px; }
 .book-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 28px; }
@@ -52,6 +55,8 @@ h1, h2, h3, p { margin-top: 0; }
 .book-author { margin-top: 5px; color: #98a39a; font-size: 12px; }
 .remove-button { margin-top: 9px; padding: 2px 0; border: 0; color: #819087; background: none; font-size: 11px; }
 .remove-button:hover { color: #9a4f48; }
+.library-pagination { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 28px; color: #54705d; font-size: 12px; }
+.library-pagination button { padding: 9px 12px; border: 1px solid #d5e2d7; border-radius: 7px; background: #fff; color: #54705d; }
 .empty-library { padding: 53px 20px; border: 1px solid #e9eee8; border-radius: 10px; background: #fff; text-align: center; }
 .empty-library > div { color: #a9c2ad; font-size: 28px; }
 .empty-library h3 { margin: 13px 0 7px; font-size: 14px; }
@@ -128,6 +133,8 @@ h1, h2, h3, p { margin-top: 0; }
 .app[data-theme="dark"] .privacy-indicator,
 .app[data-theme="dark"] .library-heading p:last-child,
 .app[data-theme="dark"] .section-heading span,
+.app[data-theme="dark"] .library-search label,
+.app[data-theme="dark"] .library-pagination,
 .app[data-theme="dark"] .book-author,
 .app[data-theme="dark"] .remove-button,
 .app[data-theme="dark"] .empty-library p,
@@ -137,6 +144,8 @@ h1, h2, h3, p { margin-top: 0; }
 .app[data-theme="dark"] .contents-heading,
 .app[data-theme="dark"] .chapter-counter { color: #b4c7b8; }
 .app[data-theme="dark"] .theme-toggle,
+.app[data-theme="dark"] .library-search input,
+.app[data-theme="dark"] .library-pagination button,
 .app[data-theme="dark"] .toolbar-actions button,
 .app[data-theme="dark"] .chapter-navigation button,
 .app[data-theme="dark"] .reader-error button,
