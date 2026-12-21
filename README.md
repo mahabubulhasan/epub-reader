@@ -41,7 +41,8 @@ use the browser menu to install or add it to the desktop. The service worker
 caches the app shell and supports reopening the app offline; imported EPUBs
 remain available offline through the browser's IndexedDB library.
 
-The app is designed to process books locally, but its no-network safety gate
-has not yet been comprehensively verified. Edge's Read Aloud is a separate
+The app is designed to process books locally. Its content security policy
+allows connections to the app's own origin, but blocks connections to other
+origins; network safety has not yet been comprehensively verified. Edge's Read Aloud is a separate
 browser feature; its voice services may send text over the network, depending
 on the selected voice and Edge configuration.

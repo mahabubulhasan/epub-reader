@@ -1,4 +1,4 @@
-const CACHE_NAME = 'epub-reader-v1';
+const CACHE_NAME = 'epub-reader-v2';
 const APP_SHELL = './';
 
 self.addEventListener('install', (event) => {
