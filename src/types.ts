@@ -17,6 +17,8 @@ export interface StoredBook {
   cover?: Blob
   chapter: number
   scrollY?: number
+  lastOpenedAt?: number
+  pinned?: boolean
   bookmarks?: SavedBookmark[]
   /** Bookmark saved by versions that supported only one per book. */
   bookmark?: Bookmark

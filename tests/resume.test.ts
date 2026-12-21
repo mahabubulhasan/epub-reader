@@ -116,3 +116,70 @@ it('updates the bookmark count and list immediately after saving and removing a 
     await removeBook(stored.id)
   }
 })
+
+it('persists pinning and updates order only after successful opens and reimports', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  let now = 100
+  vi.spyOn(Date, 'now').mockImplementation(() => now)
+  const older: StoredBook = { id: 'order-older', title: 'Older', file: new Blob(['older']), chapter: 0, lastOpenedAt: 1 }
+  const newer: StoredBook = { id: 'order-newer', title: 'Newer', file: new Blob(['newer']), chapter: 0, lastOpenedAt: 2 }
+  const model: OpenBook = {
+    title: 'Book', sections: [{ path: 'a', content: '<p>Text</p>' }], contents: [],
+    chapters: [{ title: 'First', startSection: 0, startFragment: '', endSection: 1, endFragment: '' }],
+    resources: new Map(), styles: [], usesFallback: false, warnings: [],
+  }
+  await addBook(older)
+  await addBook(newer)
+  const container = document.createElement('div')
+  document.body.append(container)
+  let root = createRoot(container)
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 40))
+  const titles = () => Array.from(container.querySelectorAll('.book-title'), (element) => element.textContent)
+  const click = async (label: string) => {
+    await act(async () => {
+      container.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`)!.click()
+      await settle()
+    })
+  }
+  try {
+    act(() => root.render(createElement(App)))
+    await act(settle)
+    expect(titles()).toEqual(['Newer', 'Older'])
+    vi.mocked(inspectBook).mockResolvedValue({ id: older.id, stored: older, model })
+    await click('Open Older')
+    expect((await getBook(older.id))?.lastOpenedAt).toBe(100)
+    await click('EPUB Reader library')
+    expect(titles()).toEqual(['Older', 'Newer'])
+    await click('Pin Newer')
+    expect(titles()).toEqual(['Newer', 'Older'])
+    expect((await getBook(newer.id))?.pinned).toBe(true)
+
+    act(() => root.unmount())
+    root = createRoot(container)
+    act(() => root.render(createElement(App)))
+    await act(settle)
+    expect(titles()).toEqual(['Newer', 'Older'])
+    expect(container.querySelector('[aria-label="Unpin Newer"]')?.getAttribute('aria-pressed')).toBe('true')
+
+    now = 200
+    vi.mocked(inspectBook).mockRejectedValueOnce(new Error('Invalid EPUB'))
+    await click('Open Older')
+    expect((await getBook(older.id))?.lastOpenedAt).toBe(100)
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain('Invalid EPUB')
+
+    vi.mocked(inspectBook).mockResolvedValue({ id: newer.id, stored: newer, model })
+    const input = container.querySelector<HTMLInputElement>('input[type="file"]')!
+    const file = new File(['newer'], 'newer.epub')
+    Object.defineProperty(input, 'files', { configurable: true, value: { length: 1, item: () => file } })
+    await act(async () => { input.dispatchEvent(new Event('change', { bubbles: true })); await settle() })
+    expect(await getBook(newer.id)).toMatchObject({ pinned: true, lastOpenedAt: 200 })
+    await click('EPUB Reader library')
+    await click('Unpin Newer')
+    expect(await getBook(newer.id)).toMatchObject({ pinned: false, lastOpenedAt: 200 })
+  } finally {
+    act(() => root.unmount())
+    container.remove()
+    await removeBook(older.id)
+    await removeBook(newer.id)
+  }
+})

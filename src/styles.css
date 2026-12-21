@@ -53,7 +53,10 @@ h1, h2, h3, p { margin-top: 0; }
 .book-title, .book-author { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .book-title { margin-top: 13px; color: #2b3c32; font-size: 13px; }
 .book-author { margin-top: 5px; color: #98a39a; font-size: 12px; }
-.remove-button { margin-top: 9px; padding: 2px 0; border: 0; color: #819087; background: none; font-size: 11px; }
+.book-actions { display: flex; gap: 16px; margin-top: 9px; }
+.pin-button, .remove-button { padding: 2px 0; border: 0; color: #819087; background: none; font-size: 11px; }
+.pin-button[aria-pressed="true"] { color: #315f49; font-weight: 700; }
+.pin-button:hover { color: #315f49; }
 .remove-button:hover { color: #9a4f48; }
 .library-pagination { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 28px; color: #54705d; font-size: 12px; }
 .library-pagination button { padding: 9px 12px; border: 1px solid #d5e2d7; border-radius: 7px; background: #fff; color: #54705d; }
@@ -136,6 +139,7 @@ h1, h2, h3, p { margin-top: 0; }
 .app[data-theme="dark"] .library-search label,
 .app[data-theme="dark"] .library-pagination,
 .app[data-theme="dark"] .book-author,
+.app[data-theme="dark"] .pin-button,
 .app[data-theme="dark"] .remove-button,
 .app[data-theme="dark"] .empty-library p,
 .app[data-theme="dark"] .storage-note,
@@ -158,6 +162,7 @@ h1, h2, h3, p { margin-top: 0; }
 .app[data-theme="dark"] .drop-icon { background: #426c4d; color: #fff; }
 .app[data-theme="dark"] .drop-label strong { color: #e0ede2; }
 .app[data-theme="dark"] .drop-label > span { color: #b4c7b8; }
+.app[data-theme="dark"] .pin-button[aria-pressed="true"] { color: #e0ede2; }
 .app[data-theme="dark"] .contents-list button { color: #bed0c1; }
 .app[data-theme="dark"] .contents-list button:hover,
 .app[data-theme="dark"] .contents-list button.contents-active,

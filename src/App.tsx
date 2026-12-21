@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Library } from './components/Library'
 import { Reader } from './components/Reader'
 import { inspectBook } from './epub'
-import { addBook, getBook, listBooks, removeBook, removeBookmark, saveReadingPlace, saveScrollPosition } from './storage'
+import { addBook, getBook, listBooks, markBookOpened, removeBook, removeBookmark, saveReadingPlace, saveScrollPosition, setBookPinned } from './storage'
 import type { Bookmark, OpenBook, StoredBook } from './types'
 
 function message(error: unknown): string {
@@ -55,7 +55,8 @@ export default function App() {
     try {
       await pendingPositions.current
       const inspected = await inspectBook(file, file.name)
-      const stored = await addBook(inspected.stored)
+      const added = await addBook(inspected.stored)
+      const stored = await markBookOpened(added.id)
       setBooks(await listBooks())
       setActive({ stored, model: inspected.model })
     } catch (failure) {
@@ -75,9 +76,24 @@ export default function App() {
       const inspected = await inspectBook(current.file, current.title)
       if (inspected.id !== current.id) throw new Error('The saved book does not match its library record.')
       if (!inspected.model.chapters[current.chapter]) throw new Error('The saved chapter is no longer available.')
-      setActive({ stored: current, model: inspected.model })
+      const opened = await markBookOpened(current.id)
+      setBooks((books) => books.map((book) => book.id === opened.id ? opened : book))
+      setActive({ stored: opened, model: inspected.model })
     } catch (failure) {
       setError(`Could not open ${stored.title}: ${message(failure)}`)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function togglePin(stored: StoredBook) {
+    setBusy(true)
+    setError('')
+    try {
+      const updated = await setBookPinned(stored.id, !stored.pinned)
+      setBooks((books) => books.map((book) => book.id === updated.id ? updated : book))
+    } catch (failure) {
+      setError(`Could not update the pinned book: ${message(failure)}`)
     } finally {
       setBusy(false)
     }
@@ -181,7 +197,8 @@ export default function App() {
           onPosition={savePosition} />
       ) : (
         <Library books={books} busy={busy} onImport={(file) => { void importBook(file) }}
-          onOpen={(book) => { void openBook(book) }} onRemove={(book) => { void remove(book) }} onError={setError} />
+          onOpen={(book) => { void openBook(book) }} onRemove={(book) => { void remove(book) }}
+          onTogglePin={(book) => { void togglePin(book) }} onError={setError} />
       )}
     </div>
   )

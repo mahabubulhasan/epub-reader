@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { describe, expect, it } from 'vitest'
-import { addBook, getBook, listBooks, removeBook, removeBookmark, saveReadingPlace, saveScrollPosition } from '../src/storage'
+import { addBook, getBook, listBooks, markBookOpened, removeBook, removeBookmark, saveReadingPlace, saveScrollPosition, setBookPinned } from '../src/storage'
 import type { StoredBook } from '../src/types'
 
 describe('local library', () => {
@@ -64,5 +64,28 @@ describe('local library', () => {
     await saveReadingPlace(book.id, 1, { id: 'mark', chapter: 1, selected: 'text', before: '', after: '' })
     expect(await getBook(book.id)).toMatchObject({ chapter: 1, scrollY: 180 })
     await removeBook(book.id)
+  })
+
+  it('persists pin and open details without losing reading state or legacy bookmarks', async () => {
+    const book: StoredBook = {
+      id: 'details', title: 'Book', file: new Blob(['book']), chapter: 2, scrollY: 100,
+      bookmark: { chapter: 2, selected: 'text', before: '', after: '' },
+    }
+    await addBook(book)
+    try {
+      await setBookPinned(book.id, true)
+      const opened = await markBookOpened(book.id)
+      expect(opened.lastOpenedAt).toEqual(expect.any(Number))
+      expect(await getBook(book.id)).toMatchObject({
+        pinned: true, lastOpenedAt: opened.lastOpenedAt, chapter: 2, scrollY: 100,
+        bookmarks: [{ id: 'legacy', selected: 'text' }],
+      })
+      await setBookPinned(book.id, false)
+      expect(await getBook(book.id)).toMatchObject({ pinned: false, lastOpenedAt: opened.lastOpenedAt })
+    } finally {
+      await removeBook(book.id)
+    }
+    await expect(setBookPinned(book.id, true)).rejects.toThrow()
+    await expect(markBookOpened(book.id)).rejects.toThrow()
   })
 })

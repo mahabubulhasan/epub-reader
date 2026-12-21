@@ -24,7 +24,7 @@ describe('library import control', () => {
         id: String(index), title: `Book ${String(index + 1).padStart(2, '0')}`,
         author: 'Other author', file: new Blob(), chapter: 0,
       }))
-      const props = { books, busy: false, onImport: vi.fn(), onError: vi.fn(), onOpen: vi.fn(), onRemove: vi.fn() }
+      const props = { books, busy: false, onImport: vi.fn(), onError: vi.fn(), onOpen: vi.fn(), onRemove: vi.fn(), onTogglePin: vi.fn() }
       const titles = () => Array.from(container.querySelectorAll('.book-title'), (element) => element.textContent)
       const search = (value: string) => {
         const input = container.querySelector<HTMLInputElement>('input[type="search"]')!
@@ -77,7 +77,7 @@ describe('library import control', () => {
     const onError = vi.fn()
     try {
       act(() => root.render(createElement(Library, {
-        books: [], busy: false, onImport, onError, onOpen: vi.fn(), onRemove: vi.fn(),
+        books: [], busy: false, onImport, onError, onOpen: vi.fn(), onRemove: vi.fn(), onTogglePin: vi.fn(),
       })))
       const input = container.querySelector<HTMLInputElement>('input[type="file"]')!
       const picker = vi.spyOn(input, 'click').mockImplementation(() => {})
@@ -106,7 +106,7 @@ describe('library import control', () => {
     const onImport = vi.fn()
     try {
       act(() => root.render(createElement(Library, {
-        books: [], busy: true, onImport, onError: vi.fn(), onOpen: vi.fn(), onRemove: vi.fn(),
+        books: [], busy: true, onImport, onError: vi.fn(), onOpen: vi.fn(), onRemove: vi.fn(), onTogglePin: vi.fn(),
       })))
       const button = container.querySelector<HTMLButtonElement>('.drop-zone')!
       const drop = new Event('drop', { bubbles: true, cancelable: true })
@@ -118,6 +118,36 @@ describe('library import control', () => {
     } finally {
       act(() => root.unmount())
       container.remove()
+    }
+  })
+
+  it('orders pinned and recently opened books before filtering and pagination', () => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+    const container = document.createElement('div')
+    document.body.append(container)
+    const root = createRoot(container)
+    const books: StoredBook[] = Array.from({ length: 26 }, (_, index) => ({
+      id: String(index), title: `Title ${index}`, file: new Blob(), chapter: 0, lastOpenedAt: index + 1,
+    }))
+    books[0].pinned = true
+    const onTogglePin = vi.fn()
+    try {
+      act(() => root.render(createElement(Library, {
+        books, busy: false, onImport: vi.fn(), onError: vi.fn(), onOpen: vi.fn(), onRemove: vi.fn(), onTogglePin,
+      })))
+      const titles = () => Array.from(container.querySelectorAll('.book-title'), (element) => element.textContent)
+      expect(titles()).toHaveLength(24)
+      expect(titles().slice(0, 3)).toEqual(['Title 0', 'Title 25', 'Title 24'])
+      const pin = container.querySelector<HTMLButtonElement>('[aria-label="Unpin Title 0"]')!
+      expect(pin.getAttribute('aria-pressed')).toBe('true')
+      act(() => pin.click())
+      expect(onTogglePin).toHaveBeenCalledExactlyOnceWith(books[0])
+      act(() => container.querySelectorAll<HTMLButtonElement>('.library-pagination button')[1].click())
+      expect(titles()).toEqual(['Title 2', 'Title 1'])
+    } finally {
+      act(() => root.unmount())
+      container.remove()
+      vi.unstubAllGlobals()
     }
   })
 })

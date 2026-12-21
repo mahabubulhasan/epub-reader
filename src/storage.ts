@@ -79,6 +79,30 @@ export function removeBook(id: string): Promise<void> {
   })
 }
 
+function updateBookDetails(id: string, details: Pick<StoredBook, 'lastOpenedAt' | 'pinned'>): Promise<StoredBook> {
+  return transaction('readwrite', (store, set) => {
+    const request = store.get(id)
+    request.onsuccess = () => {
+      const book = request.result as StoredBook | undefined
+      if (!book) {
+        store.transaction.abort()
+        return
+      }
+      const updated = { ...normalizeBook(book), ...details }
+      store.put(updated)
+      set(updated)
+    }
+  })
+}
+
+export function markBookOpened(id: string): Promise<StoredBook> {
+  return updateBookDetails(id, { lastOpenedAt: Date.now() })
+}
+
+export function setBookPinned(id: string, pinned: boolean): Promise<StoredBook> {
+  return updateBookDetails(id, { pinned })
+}
+
 export function saveReadingPlace(id: string, chapter: number, bookmark?: SavedBookmark): Promise<StoredBook> {
   return transaction('readwrite', (store, set) => {
     const request = store.get(id)

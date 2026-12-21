@@ -9,6 +9,7 @@ interface Props {
   onImport: (file: File) => void
   onOpen: (book: StoredBook) => void
   onRemove: (book: StoredBook) => void
+  onTogglePin: (book: StoredBook) => void
   onError: (message: string) => void
 }
 
@@ -30,13 +31,14 @@ function Cover({ book }: { book: StoredBook }) {
   )
 }
 
-export function Library({ books, busy, onImport, onOpen, onRemove, onError }: Props) {
+export function Library({ books, busy, onImport, onOpen, onRemove, onTogglePin, onError }: Props) {
   const input = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const query = search.trim().toLowerCase()
   const filteredBooks = books.filter((book) => book.title.toLowerCase().includes(query))
+    .sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || (b.lastOpenedAt ?? 0) - (a.lastOpenedAt ?? 0))
   const totalPages = Math.max(1, Math.ceil(filteredBooks.length / BOOKS_PER_PAGE))
   const currentPage = Math.min(page, totalPages)
   const visibleBooks = filteredBooks.slice((currentPage - 1) * BOOKS_PER_PAGE, currentPage * BOOKS_PER_PAGE)
@@ -99,8 +101,14 @@ export function Library({ books, busy, onImport, onOpen, onRemove, onError }: Pr
                   <strong className="book-title">{book.title}</strong>
                   <span className="book-author">{book.author || 'Unknown author'}</span>
                 </button>
-                <button className="remove-button" disabled={busy} onClick={() => onRemove(book)}
-                  aria-label={`Remove ${book.title} from library`}>Remove</button>
+                <div className="book-actions">
+                  <button className="pin-button" type="button" disabled={busy} onClick={() => onTogglePin(book)}
+                    aria-label={`${book.pinned ? 'Unpin' : 'Pin'} ${book.title}`} aria-pressed={!!book.pinned}>
+                    {book.pinned ? 'Unpin' : 'Pin'}
+                  </button>
+                  <button className="remove-button" disabled={busy} onClick={() => onRemove(book)}
+                    aria-label={`Remove ${book.title} from library`}>Remove</button>
+                </div>
               </article>
             ))}
           </div>
