@@ -8,6 +8,7 @@ describe('library import control', () => {
   afterEach(() => {
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
+    localStorage.clear()
   })
 
   describe('library search and pagination', () => {
@@ -61,6 +62,82 @@ describe('library import control', () => {
         expect(container.querySelector('.library-pagination')?.textContent).toContain('Page 2 of 2')
         act(() => root.render(createElement(Library, props)))
         expect(titles()[0]).toBe('Book 25')
+      } finally {
+        act(() => root.unmount())
+        container.remove()
+      }
+    })
+
+    it('changes page size, resets the page, and restores the preference after remounting', () => {
+      vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+      const container = document.createElement('div')
+      document.body.append(container)
+      let root = createRoot(container)
+      const books: StoredBook[] = Array.from({ length: 75 }, (_, index) => ({
+        id: String(index), title: `Book ${String(index + 1).padStart(2, '0')}`,
+        file: new Blob(), chapter: 0,
+      }))
+      const props = { books, busy: false, onImport: vi.fn(), onError: vi.fn(), onOpen: vi.fn(), onRemove: vi.fn(), onTogglePin: vi.fn() }
+      const titles = () => Array.from(container.querySelectorAll('.book-title'), (element) => element.textContent)
+      const select = () => container.querySelector<HTMLSelectElement>('#library-page-size')!
+      const next = () => container.querySelectorAll<HTMLButtonElement>('.library-pagination button')[1]
+      try {
+        act(() => root.render(createElement(Library, props)))
+        expect(select().value).toBe('24')
+        expect(Array.from(select().options, (option) => option.value)).toEqual(['12', '18', '24', '30', '36'])
+        expect(titles()).toHaveLength(24)
+        for (const size of [12, 18, 24, 30, 36]) {
+          act(() => next().click())
+          act(() => { select().value = String(size); select().dispatchEvent(new Event('change', { bubbles: true })) })
+          expect(titles()).toHaveLength(size)
+          expect(titles()[0]).toBe('Book 01')
+          expect(container.querySelector('.library-pagination')?.textContent).toContain(`Page 1 of ${Math.ceil(75 / size)}`)
+          expect(localStorage.getItem('epub-reader-books-per-page')).toBe(String(size))
+        }
+        act(() => next().click())
+        expect(titles()[0]).toBe('Book 37')
+        expect(titles()).toHaveLength(36)
+        act(() => next().click())
+        expect(titles()).toEqual(['Book 73', 'Book 74', 'Book 75'])
+        act(() => root.unmount())
+        root = createRoot(container)
+        act(() => root.render(createElement(Library, props)))
+        expect(select().value).toBe('36')
+        expect(titles()).toHaveLength(36)
+        const search = container.querySelector<HTMLInputElement>('input[type="search"]')!
+        const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+        act(() => { setter.call(search, 'Book 1'); search.dispatchEvent(new Event('input', { bubbles: true })) })
+        expect(titles()).toHaveLength(10)
+        expect(container.querySelector('.library-pagination')).toBeNull()
+      } finally {
+        act(() => root.unmount())
+        container.remove()
+      }
+    })
+
+    it('reports invalid or unavailable saved preferences and failed saves', () => {
+      vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+      localStorage.setItem('epub-reader-books-per-page', '99')
+      const container = document.createElement('div')
+      document.body.append(container)
+      let root = createRoot(container)
+      const onError = vi.fn()
+      const props = { books: [], busy: false, onImport: vi.fn(), onError, onOpen: vi.fn(), onRemove: vi.fn(), onTogglePin: vi.fn() }
+      try {
+        act(() => root.render(createElement(Library, props)))
+        expect(container.querySelector<HTMLSelectElement>('select')?.value).toBe('24')
+        expect(onError).toHaveBeenCalledWith(expect.stringContaining('invalid'))
+        vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('Storage unavailable') })
+        const select = container.querySelector<HTMLSelectElement>('select')!
+        act(() => { select.value = '12'; select.dispatchEvent(new Event('change', { bubbles: true })) })
+        expect(select.value).toBe('12')
+        expect(onError).toHaveBeenCalledWith('Could not save books-per-page preference: Storage unavailable')
+        act(() => root.unmount())
+        vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('Storage unavailable') })
+        root = createRoot(container)
+        act(() => root.render(createElement(Library, props)))
+        expect(container.querySelector<HTMLSelectElement>('select')?.value).toBe('24')
+        expect(onError).toHaveBeenCalledWith('Could not load books-per-page preference: Storage unavailable')
       } finally {
         act(() => root.unmount())
         container.remove()

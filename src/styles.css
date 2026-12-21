@@ -10,7 +10,7 @@
 body { margin: 0; min-width: 320px; }
 button { font: inherit; cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: .48; }
-button:focus-visible, input:focus-visible { outline: 3px solid #8cc9a9; outline-offset: 3px; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #8cc9a9; outline-offset: 3px; }
 .app { min-height: 100vh; }
 .app-header { height: 72px; display: flex; align-items: center; justify-content: space-between; padding: 0 6%; background: #fff; border-bottom: 1px solid #e8ede8; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none; color: #1d3028; font-size: 20px; font-weight: 750; letter-spacing: -.8px; }
@@ -36,9 +36,13 @@ h1, h2, h3, p { margin-top: 0; }
 .drop-label { display: grid; gap: 3px; }
 .drop-label strong { color: #315f49; font-size: 13px; }
 .drop-label > span { color: #607c68; font-size: 12px; }
-.library-search { display: grid; gap: 8px; max-width: 360px; margin-top: 36px; }
-.library-search label { color: #54705d; font-size: 12px; font-weight: 650; }
-.library-search input { width: 100%; padding: 10px 12px; border: 1px solid #d5e2d7; border-radius: 7px; background: #fff; color: #23332d; font: inherit; font-size: 14px; }
+.library-controls { display: flex; justify-content: space-between; gap: 16px; margin-top: 36px; }
+.library-page-size, .library-search { display: grid; gap: 8px; min-width: 0; }
+.library-page-size { flex: 0 0 120px; }
+.library-search { flex: 1 1 360px; max-width: 360px; }
+.library-controls label { color: #54705d; font-size: 12px; font-weight: 650; }
+.library-controls input, .library-controls select { width: 100%; min-width: 0; padding: 10px 12px; border: 1px solid #d5e2d7; border-radius: 7px; background: #fff; color: #23332d; font: inherit; font-size: 14px; }
+.library-page-size select { width: 4.5rem; }
 .section-heading { display: flex; align-items: baseline; justify-content: space-between; margin: 24px 0 20px; }
 .section-heading h2 { margin: 0; font-family: Georgia, serif; font-size: 24px; font-weight: 500; }
 .section-heading span { color: #9aa79d; font-size: 12px; }
@@ -137,7 +141,7 @@ h1, h2, h3, p { margin-top: 0; }
 .app[data-theme="dark"] .privacy-indicator,
 .app[data-theme="dark"] .library-heading p:last-child,
 .app[data-theme="dark"] .section-heading span,
-.app[data-theme="dark"] .library-search label,
+.app[data-theme="dark"] .library-controls label,
 .app[data-theme="dark"] .library-pagination,
 .app[data-theme="dark"] .book-author,
 .app[data-theme="dark"] .pin-button,
@@ -150,6 +154,7 @@ h1, h2, h3, p { margin-top: 0; }
 .app[data-theme="dark"] .chapter-counter { color: #b4c7b8; }
 .app[data-theme="dark"] .theme-toggle,
 .app[data-theme="dark"] .library-search input,
+.app[data-theme="dark"] .library-page-size select,
 .app[data-theme="dark"] .library-pagination button,
 .app[data-theme="dark"] .toolbar-actions button,
 .app[data-theme="dark"] .chapter-navigation button,

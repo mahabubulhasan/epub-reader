@@ -13,7 +13,8 @@ a path prefix. Opening books requires HTTPS or localhost.
 
 The reader is intended for unprotected EPUB 2 and EPUB 3 files. Open or drop a
 local EPUB to add it to the browser library. Search the library by title and
-use the page controls to browse 24 books at a time. Books are ordered by most
+choose 12, 18, 24, 30, or 36 books per page (24 by default). This preference
+is saved in the browser for this site. Books are ordered by most
 recently opened; pin books to keep them at the top. Previously saved books
 without an open date keep their existing order until opened. The reader saves the current
 chapter and approximate scroll position for reopening; this is not Edge's

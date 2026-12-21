@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { StoredBook } from '../types'
 
-const BOOKS_PER_PAGE = 24
+const PAGE_SIZES = [12, 18, 24, 30, 36]
+const DEFAULT_PAGE_SIZE = 24
+const pageSizeKey = 'epub-reader-books-per-page'
 
 interface Props {
   books: StoredBook[]
@@ -36,16 +38,45 @@ export function Library({ books, busy, onImport, onOpen, onRemove, onTogglePin, 
   const [dragging, setDragging] = useState(false)
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE)
   const query = search.trim().toLowerCase()
   const filteredBooks = books.filter((book) => book.title.toLowerCase().includes(query))
     .sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned) || (b.lastOpenedAt ?? 0) - (a.lastOpenedAt ?? 0))
-  const totalPages = Math.max(1, Math.ceil(filteredBooks.length / BOOKS_PER_PAGE))
+  const totalPages = Math.max(1, Math.ceil(filteredBooks.length / pageSize))
   const currentPage = Math.min(page, totalPages)
-  const visibleBooks = filteredBooks.slice((currentPage - 1) * BOOKS_PER_PAGE, currentPage * BOOKS_PER_PAGE)
+  const visibleBooks = filteredBooks.slice((currentPage - 1) * pageSize, currentPage * pageSize)
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(pageSizeKey)
+      if (saved !== null) {
+        const size = Number(saved)
+        if (PAGE_SIZES.includes(size)) setPageSize(size)
+        else onError('The saved books-per-page preference is invalid; using 24.')
+      }
+    } catch (failure) {
+      onError(`Could not load books-per-page preference: ${failure instanceof Error ? failure.message : String(failure)}`)
+    }
+  }, [onError])
 
   useEffect(() => {
     setPage((previous) => Math.min(previous, totalPages))
   }, [totalPages])
+
+  function changePageSize(value: string) {
+    const size = Number(value)
+    if (!PAGE_SIZES.includes(size)) {
+      onError('Invalid books-per-page selection.')
+      return
+    }
+    setPageSize(size)
+    setPage(1)
+    try {
+      localStorage.setItem(pageSizeKey, String(size))
+    } catch (failure) {
+      onError(`Could not save books-per-page preference: ${failure instanceof Error ? failure.message : String(failure)}`)
+    }
+  }
 
   function acceptFiles(files: FileList | null) {
     if (!files || files.length !== 1) {
@@ -81,10 +112,18 @@ export function Library({ books, busy, onImport, onOpen, onRemove, onTogglePin, 
       </div>
       <input ref={input} className="visually-hidden" type="file" accept=".epub,application/epub+zip"
         onChange={(event) => { acceptFiles(event.currentTarget.files); event.currentTarget.value = '' }} />
-      <div className="library-search">
-        <label htmlFor="library-search">Search by title</label>
-        <input id="library-search" type="search" placeholder="Search books"
-          value={search} onChange={(event) => { setSearch(event.currentTarget.value); setPage(1) }} />
+      <div className="library-controls">
+        <div className="library-page-size">
+          <label htmlFor="library-page-size">Books per page</label>
+          <select id="library-page-size" value={pageSize} onChange={(event) => changePageSize(event.currentTarget.value)}>
+            {PAGE_SIZES.map((size) => <option key={size} value={size}>{size}</option>)}
+          </select>
+        </div>
+        <div className="library-search">
+          <label htmlFor="library-search">Search by title</label>
+          <input id="library-search" type="search" placeholder="Search books"
+            value={search} onChange={(event) => { setSearch(event.currentTarget.value); setPage(1) }} />
+        </div>
       </div>
       <div className="section-heading"><h2>Books</h2><span>{books.length} {books.length === 1 ? 'book' : 'books'}</span></div>
       {books.length === 0 ? (
