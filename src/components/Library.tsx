@@ -104,10 +104,19 @@ export function Library({ books, busy, onImport, onOpen, onRemove, onTogglePin, 
                 <div className="book-actions">
                   <button className="pin-button" type="button" disabled={busy} onClick={() => onTogglePin(book)}
                     aria-label={`${book.pinned ? 'Unpin' : 'Pin'} ${book.title}`} aria-pressed={!!book.pinned}>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M8 3h8l-1 2v4l3 3v2H6v-2l3-3V5L8 3Z" />
+                      <path d="M12 14v7" />
+                    </svg>
                     {book.pinned ? 'Unpin' : 'Pin'}
                   </button>
                   <button className="remove-button" disabled={busy} onClick={() => onRemove(book)}
-                    aria-label={`Remove ${book.title} from library`}>Remove</button>
+                    aria-label={`Remove ${book.title} from library`}>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5" />
+                    </svg>
+                    Remove
+                  </button>
                 </div>
               </article>
             ))}

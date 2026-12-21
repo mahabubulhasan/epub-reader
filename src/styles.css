@@ -54,7 +54,8 @@ h1, h2, h3, p { margin-top: 0; }
 .book-title { margin-top: 13px; color: #2b3c32; font-size: 13px; }
 .book-author { margin-top: 5px; color: #98a39a; font-size: 12px; }
 .book-actions { display: flex; gap: 16px; margin-top: 9px; }
-.pin-button, .remove-button { padding: 2px 0; border: 0; color: #819087; background: none; font-size: 11px; }
+.pin-button, .remove-button { display: inline-flex; align-items: center; gap: 4px; padding: 2px 0; border: 0; color: #819087; background: none; font-size: 11px; }
+.pin-button svg, .remove-button svg { width: 14px; height: 14px; }
 .pin-button[aria-pressed="true"] { color: #315f49; font-weight: 700; }
 .pin-button:hover { color: #315f49; }
 .remove-button:hover { color: #9a4f48; }
