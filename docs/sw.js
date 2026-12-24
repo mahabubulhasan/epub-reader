@@ -1,4 +1,4 @@
-const CACHE_NAME = 'epub-reader-28d150b7-e85b-4e5a-935d-2ee56c7ad91a';
+const CACHE_NAME = 'epub-reader-bc67afe9-b316-4c29-8c0e-f50596dc23c0';
 const APP_SHELL = './';
 const MANIFEST = './manifest.webmanifest';
 
