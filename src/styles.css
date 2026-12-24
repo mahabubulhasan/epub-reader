@@ -85,6 +85,11 @@ h1, h2, h3, p { margin-top: 0; }
 .contents-list button { width: 100%; padding: 10px 11px; border: 0; border-radius: 6px; background: transparent; color: #7b8b80; text-align: left; font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
 .contents-list button:hover { background: #f3f7f2; color: #365e48; }
 .contents-list button.contents-active { background: #edf5ec; color: #315f49; font-weight: 700; }
+.contents-chapter-row { display: flex; align-items: stretch; }
+.contents-chapter-row .contents-chapter-link { flex: 1; min-width: 0; }
+.contents-list .contents-chapter-toggle { display: grid; flex: 0 0 34px; place-items: center; width: 34px; margin: 4px 0; padding: 6px; border-radius: 6px; }
+.contents-chapter-toggle svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s; }
+.contents-chapter-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
 .reading-pane { min-width: 0; background: #fafbf8; }
 .reader-toolbar { min-height: 70px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 15px 7%; border-bottom: 1px solid #e9eee8; background: #fff; }
 .chapter-counter { color: #97a69a; font-size: 10px; font-weight: 750; letter-spacing: 1.3px; white-space: nowrap; }

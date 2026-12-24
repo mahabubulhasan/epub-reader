@@ -43,21 +43,49 @@ function findEntry(root: HTMLElement, entry: ContentsEntry): Element | undefined
   return findBookFragment(section, entry.fragment)
 }
 
-function ContentsList({ entries, onNavigate, chapter, level = 0 }: {
+function ContentsList({ entries, onNavigate, chapter, level = 0, id }: {
   entries: ContentsEntry[]
   onNavigate: (chapter: number, entry: ContentsEntry, isChapter: boolean) => void
   chapter: number
   level?: number
+  id?: string
 }) {
+  const [expansion, setExpansion] = useState(() => ({ chapter, expanded: new Set([chapter]) }))
   return (
-    <ol className={level ? 'contents-nested' : 'contents-list'}>
+    <ol id={id} className={level ? 'contents-nested' : 'contents-list'}>
       {entries.map((entry, index) => {
         const chapterIndex = level ? chapter : index
+        const expanded = expansion.chapter === chapter
+          ? expansion.expanded.has(index)
+          : chapter === index
         return (
           <li key={`${entry.path}:${entry.fragment}:${index}`}>
-            <button className={level === 0 && chapter === index ? 'contents-active' : ''}
-              onClick={() => onNavigate(chapterIndex, entry, level === 0)}>{entry.title}</button>
-            {entry.children.length > 0 && <ContentsList entries={entry.children} onNavigate={onNavigate} chapter={chapterIndex} level={level + 1} />}
+            {level === 0 ? (
+              <div className="contents-chapter-row">
+                <button className={chapter === index ? 'contents-active contents-chapter-link' : 'contents-chapter-link'}
+                  onClick={() => onNavigate(chapterIndex, entry, true)}>{entry.title}</button>
+                {entry.children.length > 0 && (
+                  <button className="contents-chapter-toggle" type="button"
+                    aria-label={`${expanded ? 'Collapse' : 'Expand'} ${entry.title} subheadings`}
+                    aria-expanded={expanded}
+                    aria-controls={`contents-chapter-${index}-subheadings`}
+                    onClick={() => setExpansion((current) => {
+                      const next = new Set(current.chapter === chapter ? current.expanded : [chapter])
+                      if (expanded) next.delete(index)
+                      else next.add(index)
+                      return { chapter, expanded: next }
+                    })}>
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg>
+                  </button>
+                )}
+              </div>
+            ) : (
+              <button onClick={() => onNavigate(chapterIndex, entry, false)}>{entry.title}</button>
+            )}
+            {entry.children.length > 0 && (level !== 0 || expanded) && (
+              <ContentsList entries={entry.children} onNavigate={onNavigate} chapter={chapterIndex} level={level + 1}
+                id={level === 0 ? `contents-chapter-${index}-subheadings` : undefined} />
+            )}
           </li>
         )
       })}

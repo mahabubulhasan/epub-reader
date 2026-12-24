@@ -60,6 +60,52 @@ describe('chapter navigation', () => {
     }
   })
 
+  it('expands the active chapter, allows manual expansion, and resets when the active chapter changes', () => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+    const tocBook: OpenBook = {
+      ...book,
+      contents: [
+        { ...book.contents[0]!, children: [{ title: 'First section', path: 'first.xhtml', fragment: '', children: [] }] },
+        { ...book.contents[1]!, children: [{ title: 'Second section', path: 'second.xhtml', fragment: '', children: [] }] },
+      ],
+    }
+    const container = document.createElement('div')
+    document.body.append(container)
+    const root = createRoot(container)
+    const render = (chapter: number) => root.render(createElement(Reader, {
+      book: tocBook, stored: { id: 'book', title: 'Book', file: new Blob(), chapter }, busy: false, darkMode: false,
+      onLibrary: vi.fn(), onChapter: vi.fn(), onBookmark: vi.fn(), onRemoveBookmark: vi.fn(), onPosition: vi.fn(),
+    }))
+    const toggle = (chapter: number) => container.querySelector<HTMLButtonElement>(
+      `[aria-controls="contents-chapter-${chapter}-subheadings"]`,
+    )!
+    try {
+      act(() => render(0))
+      expect(toggle(0).getAttribute('aria-expanded')).toBe('true')
+      expect(toggle(1).getAttribute('aria-expanded')).toBe('false')
+      expect(container.textContent).toContain('First section')
+      expect(container.textContent).not.toContain('Second section')
+
+      act(() => toggle(1).click())
+      expect(toggle(0).getAttribute('aria-expanded')).toBe('true')
+      expect(toggle(1).getAttribute('aria-expanded')).toBe('true')
+      act(() => toggle(0).click())
+      expect(toggle(0).getAttribute('aria-expanded')).toBe('false')
+      expect(toggle(1).getAttribute('aria-expanded')).toBe('true')
+
+      act(() => render(1))
+      expect(toggle(0).getAttribute('aria-expanded')).toBe('false')
+      expect(toggle(1).getAttribute('aria-expanded')).toBe('true')
+      act(() => toggle(1).click())
+      expect(toggle(1).getAttribute('aria-expanded')).toBe('false')
+      act(() => render(0))
+      expect(toggle(0).getAttribute('aria-expanded')).toBe('true')
+    } finally {
+      act(() => root.unmount())
+      container.remove()
+    }
+  })
+
   it('restores the saved position instead of an older bookmark', () => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
     const scroll = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
@@ -191,6 +237,11 @@ describe('chapter navigation', () => {
       }))
       try {
         act(() => render(0))
+        if (label === 'Part') {
+          const disclosure = container.querySelector<HTMLButtonElement>('[aria-controls="contents-chapter-1-subheadings"]')
+          expect(disclosure).toBeDefined()
+          act(() => disclosure!.click())
+        }
         const button = [...container.querySelectorAll('button')].find((item) => item.textContent === label)
         expect(button).toBeDefined()
         act(() => button!.click())
