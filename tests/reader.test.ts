@@ -93,6 +93,15 @@ describe('chapter navigation', () => {
       expect(toggle(0).getAttribute('aria-expanded')).toBe('false')
       expect(toggle(1).getAttribute('aria-expanded')).toBe('true')
 
+      const expandAll = container.querySelector<HTMLButtonElement>('[aria-label="Expand all chapters"]')!
+      const collapseAll = container.querySelector<HTMLButtonElement>('[aria-label="Collapse all chapters"]')!
+      act(() => expandAll.click())
+      expect(toggle(0).getAttribute('aria-expanded')).toBe('true')
+      expect(toggle(1).getAttribute('aria-expanded')).toBe('true')
+      act(() => collapseAll.click())
+      expect(toggle(0).getAttribute('aria-expanded')).toBe('false')
+      expect(toggle(1).getAttribute('aria-expanded')).toBe('false')
+
       act(() => render(1))
       expect(toggle(0).getAttribute('aria-expanded')).toBe('false')
       expect(toggle(1).getAttribute('aria-expanded')).toBe('true')

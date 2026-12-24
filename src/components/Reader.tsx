@@ -52,44 +52,62 @@ function ContentsList({ entries, onNavigate, chapter, level = 0, id }: {
 }) {
   const [expansion, setExpansion] = useState(() => ({ chapter, expanded: new Set([chapter]) }))
   return (
-    <ol id={id} className={level ? 'contents-nested' : 'contents-list'}>
-      {entries.map((entry, index) => {
-        const chapterIndex = level ? chapter : index
-        const expanded = expansion.chapter === chapter
-          ? expansion.expanded.has(index)
-          : chapter === index
-        return (
-          <li key={`${entry.path}:${entry.fragment}:${index}`}>
-            {level === 0 ? (
-              <div className="contents-chapter-row">
-                <button className={chapter === index ? 'contents-active contents-chapter-link' : 'contents-chapter-link'}
-                  onClick={() => onNavigate(chapterIndex, entry, true)}>{entry.title}</button>
-                {entry.children.length > 0 && (
-                  <button className="contents-chapter-toggle" type="button"
-                    aria-label={`${expanded ? 'Collapse' : 'Expand'} ${entry.title} subheadings`}
-                    aria-expanded={expanded}
-                    aria-controls={`contents-chapter-${index}-subheadings`}
-                    onClick={() => setExpansion((current) => {
-                      const next = new Set(current.chapter === chapter ? current.expanded : [chapter])
-                      if (expanded) next.delete(index)
-                      else next.add(index)
-                      return { chapter, expanded: next }
-                    })}>
-                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg>
-                  </button>
-                )}
-              </div>
-            ) : (
-              <button onClick={() => onNavigate(chapterIndex, entry, false)}>{entry.title}</button>
-            )}
-            {entry.children.length > 0 && (level !== 0 || expanded) && (
-              <ContentsList entries={entry.children} onNavigate={onNavigate} chapter={chapterIndex} level={level + 1}
-                id={level === 0 ? `contents-chapter-${index}-subheadings` : undefined} />
-            )}
-          </li>
-        )
-      })}
-    </ol>
+    <>
+      {level === 0 && (
+        <div className="contents-controls" role="group" aria-label="Chapter expansion controls">
+          <button type="button" aria-label="Expand all chapters" title="Expand all chapters"
+            disabled={!entries.some((entry) => entry.children.length > 0)}
+            onClick={() => setExpansion({ chapter, expanded: new Set(entries.flatMap((entry, index) =>
+              entry.children.length > 0 ? [index] : [],
+            ))})}>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 5 5 5 5-5M3 9l5 5 5-5" /></svg>
+          </button>
+          <button type="button" aria-label="Collapse all chapters" title="Collapse all chapters"
+            disabled={!entries.some((entry) => entry.children.length > 0)}
+            onClick={() => setExpansion({ chapter, expanded: new Set() })}>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 7 5-5 5 5M3 11l5-5 5 5" /></svg>
+          </button>
+        </div>
+      )}
+      <ol id={id} className={level ? 'contents-nested' : 'contents-list'}>
+        {entries.map((entry, index) => {
+          const chapterIndex = level ? chapter : index
+          const expanded = expansion.chapter === chapter
+            ? expansion.expanded.has(index)
+            : chapter === index
+          return (
+            <li key={`${entry.path}:${entry.fragment}:${index}`}>
+              {level === 0 ? (
+                <div className="contents-chapter-row">
+                  <button className={chapter === index ? 'contents-active contents-chapter-link' : 'contents-chapter-link'}
+                    onClick={() => onNavigate(chapterIndex, entry, true)}>{entry.title}</button>
+                  {entry.children.length > 0 && (
+                    <button className="contents-chapter-toggle" type="button"
+                      aria-label={`${expanded ? 'Collapse' : 'Expand'} ${entry.title} subheadings`}
+                      aria-expanded={expanded}
+                      aria-controls={`contents-chapter-${index}-subheadings`}
+                      onClick={() => setExpansion((current) => {
+                        const next = new Set(current.chapter === chapter ? current.expanded : [chapter])
+                        if (expanded) next.delete(index)
+                        else next.add(index)
+                        return { chapter, expanded: next }
+                      })}>
+                      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg>
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <button onClick={() => onNavigate(chapterIndex, entry, false)}>{entry.title}</button>
+              )}
+              {entry.children.length > 0 && (level !== 0 || expanded) && (
+                <ContentsList entries={entry.children} onNavigate={onNavigate} chapter={chapterIndex} level={level + 1}
+                  id={level === 0 ? `contents-chapter-${index}-subheadings` : undefined} />
+              )}
+            </li>
+          )
+        })}
+      </ol>
+    </>
   )
 }
 
