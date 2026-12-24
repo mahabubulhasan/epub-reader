@@ -60,12 +60,12 @@ function ContentsList({ entries, onNavigate, chapter, level = 0, id }: {
             onClick={() => setExpansion({ chapter, expanded: new Set(entries.flatMap((entry, index) =>
               entry.children.length > 0 ? [index] : [],
             ))})}>
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 5 5 5 5-5M3 9l5 5 5-5" /></svg>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="1" /><path d="M5 8h6M8 5v6" /></svg>
           </button>
           <button type="button" aria-label="Collapse all chapters" title="Collapse all chapters"
             disabled={!entries.some((entry) => entry.children.length > 0)}
             onClick={() => setExpansion({ chapter, expanded: new Set() })}>
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 7 5-5 5 5M3 11l5-5 5 5" /></svg>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="1" /><path d="M5 8h6" /></svg>
           </button>
         </div>
       )}
