@@ -127,7 +127,8 @@ h1, h2, h3, p { margin-top: 0; }
 .bookmark-details { min-width: 0; }
 .bookmark-details p { margin: 5px 0 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .bookmark-actions { display: flex; flex-shrink: 0; gap: 6px; }
-.bookmark-actions button { padding: 7px 9px; border: 1px solid #e0e9df; border-radius: 7px; background: #fff; color: #54705d; font-size: 12px; }
+.bookmark-actions button { display: grid; place-items: center; width: 34px; height: 34px; padding: 7px; border: 1px solid #e0e9df; border-radius: 7px; background: #fff; color: #54705d; }
+.bookmark-actions svg { width: 18px; height: 18px; }
 .notice, .error-message { margin: 13px 0; padding: 11px 14px; border-radius: 7px; background: #fff8e9; color: #856e3f; font-size: 12px; line-height: 1.5; }
 .error-message { background: #fff0ec; color: #783e35; }
 .book-content { margin: 49px 0 65px; color: #303832; font-family: Georgia, "Times New Roman", serif; font-size: 18px; line-height: 1.85; overflow-wrap: anywhere; }

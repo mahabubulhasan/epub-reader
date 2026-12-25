@@ -366,8 +366,16 @@ export function Reader({ book, stored, busy, darkMode, onLibrary, onChapter, onB
                       <p>{bookmark.selected}</p>
                     </div>
                     <div className="bookmark-actions">
-                      <button disabled={busy} onClick={() => showBookmark(bookmark)} aria-label={`Go to bookmark ${index + 1}`}>Go to</button>
-                      <button disabled={busy} onClick={() => void deleteBookmark(bookmark)} aria-label={`Remove bookmark ${index + 1}`}>Remove</button>
+                      <button type="button" disabled={busy} onClick={() => showBookmark(bookmark)} aria-label={`Go to bookmark ${index + 1}`} title="Go to bookmark">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M5 12h14m-6-6 6 6-6 6" />
+                        </svg>
+                      </button>
+                      <button type="button" disabled={busy} onClick={() => void deleteBookmark(bookmark)} aria-label={`Remove bookmark ${index + 1}`} title="Remove bookmark">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5" />
+                        </svg>
+                      </button>
                     </div>
                   </li>
                 ))}
