@@ -12,8 +12,8 @@ relative asset paths and can be served by a static host at a site root or under
 a path prefix. Opening books requires HTTPS or localhost.
 
 The reader is intended for unprotected EPUB 2 and EPUB 3 files. Open or drop a
-local EPUB to add it to the browser library, or choose **Open EPUB** and
-**From URL** to fetch an EPUB directly. URL imports are saved for offline use
+local EPUB to add it to the browser library, or select **Open from URL** and enter a link
+to fetch an EPUB directly. URL imports are saved for offline use
 like local books. You can also open a link such as
 `https://reader.example/?url=https%3A%2F%2Fexample.com%2Fbook.epub`;
 encode the EPUB URL as a query parameter, especially if it has its own query

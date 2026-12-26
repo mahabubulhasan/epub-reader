@@ -30,16 +30,26 @@ h1, h2, h3, p { margin-top: 0; }
 .library-heading h1 { margin: 0 0 9px; font-family: Georgia, serif; font-size: clamp(34px, 4vw, 46px); font-weight: 500; letter-spacing: -1.5px; }
 .library-heading p:last-child { margin: 0; color: #89968c; font-size: 14px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
-.drop-zone { flex: 0 0 auto; min-height: 64px; display: flex; align-items: center; gap: 12px; padding: 10px 18px; border: 1px dashed #9fbda5; border-radius: 10px; background: #f2f7f1; text-align: left; transition: background .15s, border-color .15s; }
-.drop-zone:hover:not(:disabled), .drop-zone.is-dragging { border-color: #315f49; background: #e4f0e5; }
-.drop-icon { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 8px; color: #fff; background: #315f49; font-size: 22px; }
-.drop-label { display: grid; gap: 3px; }
-.drop-label strong { color: #315f49; font-size: 13px; }
-.drop-label > span { color: #607c68; font-size: 12px; }
-.import-options, .import-url { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
-.import-options button, .import-url button, .import-url input { padding: 10px 12px; border: 1px solid #d5e2d7; border-radius: 7px; background: #fff; color: #23332d; font: inherit; font-size: 14px; }
-.import-url label { color: #54705d; font-size: 12px; font-weight: 650; }
-.import-url input { flex: 1 1 280px; min-width: 0; }
+.import-card { width: min(400px, 100%); min-width: 0; padding: 14px; border: 1px solid #dce8dd; border-radius: 10px; background: #fff; }
+.import-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 8px; background: #f0f5ef; }
+.import-tabs button { flex: 1; padding: 8px 10px; border: 0; border-radius: 6px; background: transparent; color: #607c68; font-size: 12px; font-weight: 650; }
+.import-tabs button[aria-selected="true"] { background: #fff; color: #315f49; box-shadow: 0 1px 4px #304b3820; }
+.import-panel { margin-top: 14px; }
+.import-panel[hidden] { display: none; }
+.import-card-header { display: flex; align-items: center; gap: 10px; text-align: left; }
+.import-card-icon { display: grid; flex: 0 0 38px; place-items: center; width: 38px; height: 38px; border-radius: 8px; color: #fff; background: #315f49; font-size: 22px; }
+.import-card-icon svg { width: 19px; height: 19px; }
+.import-card-copy { display: grid; gap: 3px; min-width: 0; }
+.import-card-copy strong, .import-card-copy label { color: #315f49; font-size: 13px; font-weight: 700; }
+.import-card-copy > span { color: #7a8a80; font-size: 11px; }
+.drop-zone { display: flex; width: 100%; padding: 0; border: 0; background: transparent; flex-direction: column; align-items: stretch; text-align: left; }
+.import-file-action { display: grid; place-items: center; min-height: 35px; margin-top: 10px; border: 1px dashed #b5cdb9; border-radius: 7px; color: #315f49; font-size: 12px; font-weight: 650; }
+.drop-zone:hover:not(:disabled) .import-file-action, .drop-zone.is-dragging .import-file-action { border-color: #9fbda5; background: #f2f7f1; }
+.import-url-controls { display: flex; gap: 8px; margin-top: 10px; }
+.import-url input { flex: 1; width: 0; min-width: 0; padding: 9px 10px; border: 1px solid #d5e2d7; border-radius: 7px; background: #f9fbf8; color: #23332d; font: inherit; font-size: 12px; }
+.import-url input::placeholder { color: #97a79a; }
+.import-url button { padding: 9px 14px; border: 1px solid #315f49; border-radius: 7px; background: #315f49; color: #fff; font-size: 12px; font-weight: 650; }
+.import-url button:hover:not(:disabled) { background: #264d3a; }
 .library-controls { display: flex; justify-content: space-between; gap: 16px; margin-top: 36px; }
 .library-page-size, .library-search { display: grid; gap: 8px; min-width: 0; }
 .library-page-size { flex: 0 0 120px; }
@@ -157,7 +167,9 @@ h1, h2, h3, p { margin-top: 0; }
 .app[data-theme="dark"] .library-heading p:last-child,
 .app[data-theme="dark"] .section-heading span,
 .app[data-theme="dark"] .library-controls label,
-.app[data-theme="dark"] .import-url label,
+.app[data-theme="dark"] .import-card-copy strong,
+.app[data-theme="dark"] .import-card-copy label,
+.app[data-theme="dark"] .import-card-copy > span,
 .app[data-theme="dark"] .library-pagination,
 .app[data-theme="dark"] .book-author,
 .app[data-theme="dark"] .pin-button,
@@ -172,8 +184,6 @@ h1, h2, h3, p { margin-top: 0; }
 .app[data-theme="dark"] .library-search input,
 .app[data-theme="dark"] .library-page-size select,
 .app[data-theme="dark"] .library-pagination button,
-.app[data-theme="dark"] .import-options button,
-.app[data-theme="dark"] .import-url button,
 .app[data-theme="dark"] .import-url input,
 .app[data-theme="dark"] .toolbar-actions button,
 .app[data-theme="dark"] .chapter-navigation button,
@@ -181,12 +191,16 @@ h1, h2, h3, p { margin-top: 0; }
 .app[data-theme="dark"] .bookmark-export button,
 .app[data-theme="dark"] .bookmark-actions button { background: #26352b; border-color: #526a57; color: #e2eee4; }
 .app[data-theme="dark"] .profile-mark { background: #304337; border-color: #526a57; color: #d3e6d6; }
-.app[data-theme="dark"] .drop-zone { background: #213128; border-color: #66836c; }
-.app[data-theme="dark"] .drop-zone:hover:not(:disabled),
-.app[data-theme="dark"] .drop-zone.is-dragging { background: #304b38; }
-.app[data-theme="dark"] .drop-icon { background: #426c4d; color: #fff; }
-.app[data-theme="dark"] .drop-label strong { color: #e0ede2; }
-.app[data-theme="dark"] .drop-label > span { color: #b4c7b8; }
+.app[data-theme="dark"] .import-card { background: #202b24; border-color: #3a4b3e; }
+.app[data-theme="dark"] .import-tabs { background: #18211b; }
+.app[data-theme="dark"] .import-tabs button { color: #b4c7b8; }
+.app[data-theme="dark"] .import-tabs button[aria-selected="true"] { background: #344a39; color: #e4f2e7; }
+.app[data-theme="dark"] .drop-zone:hover:not(:disabled) .import-file-action,
+.app[data-theme="dark"] .drop-zone.is-dragging .import-file-action { background: #304b38; }
+.app[data-theme="dark"] .import-card-icon { background: #426c4d; }
+.app[data-theme="dark"] .import-file-action { border-color: #66836c; color: #e2eee4; }
+.app[data-theme="dark"] .import-url button { background: #426c4d; border-color: #527d5b; }
+.app[data-theme="dark"] .import-url button:hover:not(:disabled) { background: #527d5b; }
 .app[data-theme="dark"] .pin-button[aria-pressed="true"] { color: #e0ede2; }
 .app[data-theme="dark"] .contents-list button { color: #bed0c1; }
 .app[data-theme="dark"] .contents-controls button { background: #26352b; border-color: #526a57; color: #e2eee4; }
@@ -203,13 +217,14 @@ h1, h2, h3, p { margin-top: 0; }
 .app[data-theme="dark"] .busy-indicator { background: #304337; color: #e2eee4; }
 .app[data-theme="dark"] .book-content { color: #e4ede6; }
 .app[data-theme="dark"] .book-content :is(td, th) { border-color: #718577; }
+@media (max-width: 1050px) {
+  .library-heading { align-items: stretch; flex-direction: column; }
+}
 @media (max-width: 760px) {
   .app-header { padding: 0 20px; }
   .header-right { gap: 10px; }
   .privacy-indicator { display: none; }
   .library-shell { padding: 30px 20px; }
-  .library-heading { align-items: flex-start; flex-direction: column; }
-  .drop-zone { width: 100%; }
   .reader-layout { grid-template-columns: 1fr; }
   .reader-sidebar { border-right: 0; border-bottom: 1px solid #e8ede8; }
   .reader-sidebar nav { max-height: 180px; overflow: auto; }

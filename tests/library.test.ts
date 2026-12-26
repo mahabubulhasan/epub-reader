@@ -160,7 +160,6 @@ describe('library import control', () => {
       const picker = vi.spyOn(input, 'click').mockImplementation(() => {})
       const button = container.querySelector<HTMLButtonElement>('.drop-zone')!
       act(() => button.click())
-      act(() => [...container.querySelectorAll('button')].find((item) => item.textContent === 'From computer')!.click())
       expect(picker).toHaveBeenCalledOnce()
 
       const file = new File(['book'], 'sample.epub')
@@ -199,7 +198,7 @@ describe('library import control', () => {
     }
   })
 
-  it('offers a URL input through the source chooser', () => {
+  it('defaults to file import and offers the URL input through keyboard-accessible tabs', () => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
     const container = document.createElement('div')
     document.body.append(container)
@@ -209,8 +208,14 @@ describe('library import control', () => {
       act(() => root.render(createElement(Library, {
         books: [], busy: false, onImport: vi.fn(), onImportUrl, onError: vi.fn(), onOpen: vi.fn(), onRemove: vi.fn(), onTogglePin: vi.fn(),
       })))
-      act(() => container.querySelector<HTMLButtonElement>('.drop-zone')!.click())
-      act(() => [...container.querySelectorAll('button')].find((item) => item.textContent === 'From URL')!.click())
+      const fileTab = container.querySelector<HTMLButtonElement>('#import-file-tab')!
+      const urlTab = container.querySelector<HTMLButtonElement>('#import-url-tab')!
+      expect(fileTab.getAttribute('aria-selected')).toBe('true')
+      expect(container.querySelector<HTMLElement>('#import-url-panel')!.hidden).toBe(true)
+      act(() => { fileTab.focus(); fileTab.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true })) })
+      expect(urlTab.getAttribute('aria-selected')).toBe('true')
+      expect(document.activeElement).toBe(urlTab)
+      expect(container.querySelector<HTMLElement>('#import-file-panel')!.hidden).toBe(true)
       const input = container.querySelector<HTMLInputElement>('#epub-url')!
       const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
       act(() => { setter.call(input, 'https://example.com/book.epub'); input.dispatchEvent(new Event('input', { bubbles: true })) })

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { StoredBook } from '../types'
 
 const PAGE_SIZES = [12, 18, 24, 30, 36]
@@ -36,9 +36,10 @@ function Cover({ book }: { book: StoredBook }) {
 
 export function Library({ books, busy, onImport, onImportUrl, onOpen, onRemove, onTogglePin, onError }: Props) {
   const input = useRef<HTMLInputElement>(null)
+  const fileTab = useRef<HTMLButtonElement>(null)
+  const urlTab = useRef<HTMLButtonElement>(null)
   const [dragging, setDragging] = useState(false)
-  const [choosingSource, setChoosingSource] = useState(false)
-  const [showUrl, setShowUrl] = useState(false)
+  const [importSource, setImportSource] = useState<'file' | 'url'>('file')
   const [url, setUrl] = useState('')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
@@ -96,44 +97,79 @@ export function Library({ books, busy, onImport, onImportUrl, onOpen, onRemove, 
     onImport(file)
   }
 
+  function navigateImportTabs(event: KeyboardEvent<HTMLButtonElement>) {
+    let next: 'file' | 'url'
+    if (event.key === 'Home') next = 'file'
+    else if (event.key === 'End') next = 'url'
+    else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') next = importSource === 'file' ? 'url' : 'file'
+    else return
+    event.preventDefault()
+    setImportSource(next)
+    const nextTab = next === 'file' ? fileTab : urlTab
+    nextTab.current?.focus()
+  }
+
   return (
     <main className="library-shell">
       <div className="library-heading">
         <div><p className="eyebrow">YOUR READING SPACE</p><h1>Your library</h1>
           <p>Pick up where you left off, or open a book from your device or a URL.</p></div>
-        <button
-          type="button"
-          className={`drop-zone${dragging ? ' is-dragging' : ''}`}
-          disabled={busy}
-          aria-expanded={choosingSource}
-          aria-controls="import-options"
-          onClick={() => setChoosingSource(!choosingSource)}
-          onDragOver={(event) => { event.preventDefault(); if (!busy) setDragging(true) }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={(event) => { event.preventDefault(); setDragging(false); if (!busy) acceptFiles(event.dataTransfer.files) }}
-        >
-          <span className="drop-icon" aria-hidden="true">＋</span>
-          <span className="drop-label"><strong>Open EPUB</strong><span>or drop a file here</span></span>
-        </button>
-      </div>
-      {choosingSource && (
-        <div className="import-options" id="import-options">
-          <button type="button" disabled={busy} onClick={() => { setChoosingSource(false); input.current?.click() }}>From computer</button>
-          <button type="button" disabled={busy} onClick={() => { setChoosingSource(false); setShowUrl(true) }}>From URL</button>
+        <div className="import-card">
+          <div className="import-tabs" role="tablist" aria-label="EPUB source">
+            <button ref={fileTab} id="import-file-tab" type="button" role="tab" aria-selected={importSource === 'file'}
+              aria-controls="import-file-panel" tabIndex={importSource === 'file' ? 0 : -1}
+              onClick={() => setImportSource('file')} onKeyDown={navigateImportTabs}>Open EPUB</button>
+            <button ref={urlTab} id="import-url-tab" type="button" role="tab" aria-selected={importSource === 'url'}
+              aria-controls="import-url-panel" tabIndex={importSource === 'url' ? 0 : -1}
+              onClick={() => setImportSource('url')} onKeyDown={navigateImportTabs}>Open from URL</button>
+          </div>
+          <div id="import-file-panel" className="import-panel" role="tabpanel" aria-labelledby="import-file-tab" hidden={importSource !== 'file'}>
+            <button
+              type="button"
+              className={`drop-zone${dragging ? ' is-dragging' : ''}`}
+              disabled={busy}
+              onClick={() => input.current?.click()}
+              onDragOver={(event) => { event.preventDefault(); if (!busy) setDragging(true) }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={(event) => { event.preventDefault(); setDragging(false); if (!busy) acceptFiles(event.dataTransfer.files) }}
+            >
+              <span className="import-card-header">
+                <span className="import-card-icon" aria-hidden="true">＋</span>
+                <span className="import-card-copy">
+                  <strong>Open EPUB</strong>
+                  <span>Choose or drop a file here.</span>
+                </span>
+              </span>
+              <span className="import-file-action">Choose a file</span>
+            </button>
+          </div>
+          <div id="import-url-panel" className="import-panel" role="tabpanel" aria-labelledby="import-url-tab" hidden={importSource !== 'url'}>
+            <form className="import-url" onSubmit={(event) => {
+              event.preventDefault()
+              onImportUrl(url)
+            }}>
+              <div className="import-card-header">
+                <span className="import-card-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M10 13a5 5 0 0 0 7.1 0l2.4-2.4a5 5 0 0 0-7.1-7.1L11 4.9" />
+                    <path d="M14 11a5 5 0 0 0-7.1 0l-2.4 2.4a5 5 0 0 0 7.1 7.1l1.4-1.4" />
+                  </svg>
+                </span>
+                <span className="import-card-copy">
+                  <label htmlFor="epub-url">Open from URL</label>
+                  <span id="epub-url-hint">Paste a direct link to an EPUB.</span>
+                </span>
+              </div>
+              <div className="import-url-controls">
+                <input id="epub-url" type="url" required disabled={busy} aria-describedby="epub-url-hint"
+                  placeholder="https://example.com/book.epub" value={url}
+                  onChange={(event) => setUrl(event.currentTarget.value)} />
+                <button type="submit" disabled={busy}>Open</button>
+              </div>
+            </form>
+          </div>
         </div>
-      )}
-      {showUrl && (
-        <form className="import-url" onSubmit={(event) => {
-          event.preventDefault()
-          onImportUrl(url)
-        }}>
-          <label htmlFor="epub-url">EPUB URL</label>
-          <input id="epub-url" type="url" required placeholder="https://example.com/book.epub" value={url}
-            onChange={(event) => setUrl(event.currentTarget.value)} />
-          <button type="submit" disabled={busy}>Open URL</button>
-          <button type="button" disabled={busy} onClick={() => setShowUrl(false)}>Cancel</button>
-        </form>
-      )}
+      </div>
       <input ref={input} className="visually-hidden" type="file" accept=".epub,application/epub+zip"
         onChange={(event) => { acceptFiles(event.currentTarget.files); event.currentTarget.value = '' }} />
       <div className="library-controls">

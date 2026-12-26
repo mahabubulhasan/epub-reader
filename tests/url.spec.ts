@@ -34,10 +34,24 @@ test('imports a URL, saves it offline, and opens an address-bar link', async ({ 
   const bookUrl = `http://127.0.0.1:${(remote.address() as AddressInfo).port}/book.epub?version=1`
   try {
     await page.goto(appUrl)
-    await page.getByRole('button', { name: /Open EPUB/ }).click()
-    await page.getByRole('button', { name: 'From URL' }).click()
-    await page.getByLabel('EPUB URL').fill(bookUrl)
-    await page.getByRole('button', { name: 'Open URL' }).click()
+    const fileTab = page.getByRole('tab', { name: 'Open EPUB' })
+    const urlTab = page.getByRole('tab', { name: 'Open from URL' })
+    const importCard = page.locator('.import-card')
+    for (const width of [1280, 900, 375, 320]) {
+      await page.setViewportSize({ width, height: 800 })
+      await expect(fileTab).toHaveAttribute('aria-selected', 'true')
+      await expect(urlTab).toBeVisible()
+      const cardBox = (await importCard.boundingBox())!
+      expect(cardBox.x + cardBox.width).toBeLessThanOrEqual(width)
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+    }
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await fileTab.focus()
+    await page.keyboard.press('ArrowRight')
+    await expect(urlTab).toBeFocused()
+    await expect(urlTab).toHaveAttribute('aria-selected', 'true')
+    await page.getByRole('textbox', { name: 'Open from URL' }).fill(bookUrl)
+    await page.locator('.import-url').getByRole('button', { name: 'Open' }).click()
     await expect(page.locator('.book-content')).toContainText('First passage')
     expect(new URL(page.url()).searchParams.get('url')).toBe(bookUrl)
     expect(requests).toBe(1)
@@ -57,15 +71,17 @@ test('imports a URL, saves it offline, and opens an address-bar link', async ({ 
     expect(requests).toBe(2)
 
     await page.getByRole('button', { name: 'EPUB Reader library' }).click()
-    await page.locator('input[type="file"]').setInputFiles({ name: 'local.epub', mimeType: 'application/epub+zip', buffer: book })
+    const chooserPromise = page.waitForEvent('filechooser')
+    await page.getByRole('button', { name: /Open EPUB/ }).click()
+    const chooser = await chooserPromise
+    await chooser.setFiles({ name: 'local.epub', mimeType: 'application/epub+zip', buffer: book })
     await expect(page.locator('.book-content')).toContainText('First passage')
     expect(new URL(page.url()).searchParams.has('url')).toBe(false)
 
     await page.getByRole('button', { name: 'EPUB Reader library' }).click()
-    await page.getByRole('button', { name: /Open EPUB/ }).click()
-    await page.getByRole('button', { name: 'From URL' }).click()
-    await page.getByLabel('EPUB URL').fill(`${bookUrl}&no-cors=1`)
-    await page.getByRole('button', { name: 'Open URL' }).click()
+    await urlTab.click()
+    await page.getByRole('textbox', { name: 'Open from URL' }).fill(`${bookUrl}&no-cors=1`)
+    await page.locator('.import-url').getByRole('button', { name: 'Open' }).click()
     await expect(page.getByRole('alert')).toContainText('CORS')
   } finally {
     await context.setOffline(false)
