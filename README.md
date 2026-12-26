@@ -12,7 +12,15 @@ relative asset paths and can be served by a static host at a site root or under
 a path prefix. Opening books requires HTTPS or localhost.
 
 The reader is intended for unprotected EPUB 2 and EPUB 3 files. Open or drop a
-local EPUB to add it to the browser library. Search the library by title and
+local EPUB to add it to the browser library, or choose **Open EPUB** and
+**From URL** to fetch an EPUB directly. URL imports are saved for offline use
+like local books. You can also open a link such as
+`https://reader.example/?url=https%3A%2F%2Fexample.com%2Fbook.epub`;
+encode the EPUB URL as a query parameter, especially if it has its own query
+string. The browser address displays the source URL for remote books; that URL
+is also stored with the book and sent to the reader host on navigation. Avoid
+using or sharing URLs containing private tokens. Local books have no shareable URL.
+Search the library by title and
 choose 12, 18, 24, 30, or 36 books per page (24 by default). This preference
 is saved in the browser for this site. Books are ordered by most
 recently opened; pin books to keep them at the top. Previously saved books
@@ -45,8 +53,11 @@ without interrupting an open reader. Existing installations may need an extra
 reload for the first update. The hosting CDN may delay updates until its
 cached files are refreshed.
 
-The app is designed to process books locally. Its content security policy
-allows connections to the app's own origin, but blocks connections to other
-origins; network safety has not yet been comprehensively verified. Edge's Read Aloud is a separate
+The app processes books locally. URL imports connect directly to the remote
+host without browser credentials or a referrer; that host must allow cross-origin
+requests (CORS). HTTPS pages cannot fetch insecure HTTP URLs in browsers that
+block mixed content. The content security policy permits HTTP and HTTPS
+connections for URL imports; network safety has not yet been comprehensively
+verified. Edge's Read Aloud is a separate
 browser feature; its voice services may send text over the network, depending
 on the selected voice and Edge configuration.

@@ -63,7 +63,10 @@ export function addBook(book: StoredBook): Promise<StoredBook> {
     const request = store.get(book.id)
     request.onsuccess = () => {
       if (request.result) {
-        set(normalizeBook(request.result as StoredBook))
+        const existing = normalizeBook(request.result as StoredBook)
+        const updated = book.sourceUrl ? { ...existing, sourceUrl: book.sourceUrl } : existing
+        if (book.sourceUrl && book.sourceUrl !== existing.sourceUrl) store.put(updated)
+        set(updated)
       } else {
         store.add(book)
         set(book)

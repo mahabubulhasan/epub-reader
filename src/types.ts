@@ -14,6 +14,7 @@ export interface StoredBook {
   title: string
   author?: string
   file: Blob
+  sourceUrl?: string
   cover?: Blob
   chapter: number
   scrollY?: number

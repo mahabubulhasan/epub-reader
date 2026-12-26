@@ -9,6 +9,7 @@ interface Props {
   books: StoredBook[]
   busy: boolean
   onImport: (file: File) => void
+  onImportUrl: (url: string) => void
   onOpen: (book: StoredBook) => void
   onRemove: (book: StoredBook) => void
   onTogglePin: (book: StoredBook) => void
@@ -33,9 +34,12 @@ function Cover({ book }: { book: StoredBook }) {
   )
 }
 
-export function Library({ books, busy, onImport, onOpen, onRemove, onTogglePin, onError }: Props) {
+export function Library({ books, busy, onImport, onImportUrl, onOpen, onRemove, onTogglePin, onError }: Props) {
   const input = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
+  const [choosingSource, setChoosingSource] = useState(false)
+  const [showUrl, setShowUrl] = useState(false)
+  const [url, setUrl] = useState('')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE)
@@ -96,12 +100,14 @@ export function Library({ books, busy, onImport, onOpen, onRemove, onTogglePin, 
     <main className="library-shell">
       <div className="library-heading">
         <div><p className="eyebrow">YOUR READING SPACE</p><h1>Your library</h1>
-          <p>Pick up where you left off, or open a book from your device.</p></div>
+          <p>Pick up where you left off, or open a book from your device or a URL.</p></div>
         <button
           type="button"
           className={`drop-zone${dragging ? ' is-dragging' : ''}`}
           disabled={busy}
-          onClick={() => input.current?.click()}
+          aria-expanded={choosingSource}
+          aria-controls="import-options"
+          onClick={() => setChoosingSource(!choosingSource)}
           onDragOver={(event) => { event.preventDefault(); if (!busy) setDragging(true) }}
           onDragLeave={() => setDragging(false)}
           onDrop={(event) => { event.preventDefault(); setDragging(false); if (!busy) acceptFiles(event.dataTransfer.files) }}
@@ -110,6 +116,24 @@ export function Library({ books, busy, onImport, onOpen, onRemove, onTogglePin, 
           <span className="drop-label"><strong>Open EPUB</strong><span>or drop a file here</span></span>
         </button>
       </div>
+      {choosingSource && (
+        <div className="import-options" id="import-options">
+          <button type="button" disabled={busy} onClick={() => { setChoosingSource(false); input.current?.click() }}>From computer</button>
+          <button type="button" disabled={busy} onClick={() => { setChoosingSource(false); setShowUrl(true) }}>From URL</button>
+        </div>
+      )}
+      {showUrl && (
+        <form className="import-url" onSubmit={(event) => {
+          event.preventDefault()
+          onImportUrl(url)
+        }}>
+          <label htmlFor="epub-url">EPUB URL</label>
+          <input id="epub-url" type="url" required placeholder="https://example.com/book.epub" value={url}
+            onChange={(event) => setUrl(event.currentTarget.value)} />
+          <button type="submit" disabled={busy}>Open URL</button>
+          <button type="button" disabled={busy} onClick={() => setShowUrl(false)}>Cancel</button>
+        </form>
+      )}
       <input ref={input} className="visually-hidden" type="file" accept=".epub,application/epub+zip"
         onChange={(event) => { acceptFiles(event.currentTarget.files); event.currentTarget.value = '' }} />
       <div className="library-controls">

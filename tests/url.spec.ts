@@ -1,0 +1,77 @@
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { expect, test } from '@playwright/test'
+import { build } from 'vite'
+import { makeEpub } from './fixtures'
+
+test('imports a URL, saves it offline, and opens an address-bar link', async ({ page, context }) => {
+  const result = await build({ build: { write: false } })
+  const bundles = Array.isArray(result) ? result : [result]
+  const files = new Map(bundles.flatMap((bundle) => bundle.output.map((item) => [
+    `/${item.fileName}`,
+    item.type === 'asset' ? item.source : item.code,
+  ] as const)))
+  const app = createServer((request, response) => {
+    const path = new URL(request.url!, 'http://localhost').pathname
+    const content = files.get(path === '/' ? '/index.html' : path)
+    if (content === undefined) { response.writeHead(404).end(); return }
+    response.setHeader('Content-Type', path.endsWith('.js') ? 'text/javascript' : path.endsWith('.css') ? 'text/css' : 'text/html')
+    response.end(content)
+  })
+  const book = Buffer.from(await makeEpub())
+  let requests = 0
+  const remote = createServer((request, response) => {
+    requests++
+    if (!request.url?.includes('no-cors')) response.setHeader('Access-Control-Allow-Origin', '*')
+    response.setHeader('Content-Type', 'application/epub+zip')
+    response.end(book)
+  })
+  await Promise.all([
+    new Promise<void>((resolve) => app.listen(0, '127.0.0.1', resolve)),
+    new Promise<void>((resolve) => remote.listen(0, '127.0.0.1', resolve)),
+  ])
+  const appUrl = `http://127.0.0.1:${(app.address() as AddressInfo).port}/`
+  const bookUrl = `http://127.0.0.1:${(remote.address() as AddressInfo).port}/book.epub?version=1`
+  try {
+    await page.goto(appUrl)
+    await page.getByRole('button', { name: /Open EPUB/ }).click()
+    await page.getByRole('button', { name: 'From URL' }).click()
+    await page.getByLabel('EPUB URL').fill(bookUrl)
+    await page.getByRole('button', { name: 'Open URL' }).click()
+    await expect(page.locator('.book-content')).toContainText('First passage')
+    expect(new URL(page.url()).searchParams.get('url')).toBe(bookUrl)
+    expect(requests).toBe(1)
+
+    await page.getByRole('button', { name: 'EPUB Reader library' }).click()
+    expect(new URL(page.url()).searchParams.has('url')).toBe(false)
+    await context.setOffline(true)
+    await page.getByRole('button', { name: 'Open Test Book' }).click()
+    await expect(page.locator('.book-content')).toContainText('First passage')
+    expect(requests).toBe(1)
+    await context.setOffline(false)
+
+    const link = new URL(appUrl)
+    link.searchParams.set('url', bookUrl)
+    await page.goto(link.href)
+    await expect(page.locator('.book-content')).toContainText('First passage')
+    expect(requests).toBe(2)
+
+    await page.getByRole('button', { name: 'EPUB Reader library' }).click()
+    await page.locator('input[type="file"]').setInputFiles({ name: 'local.epub', mimeType: 'application/epub+zip', buffer: book })
+    await expect(page.locator('.book-content')).toContainText('First passage')
+    expect(new URL(page.url()).searchParams.has('url')).toBe(false)
+
+    await page.getByRole('button', { name: 'EPUB Reader library' }).click()
+    await page.getByRole('button', { name: /Open EPUB/ }).click()
+    await page.getByRole('button', { name: 'From URL' }).click()
+    await page.getByLabel('EPUB URL').fill(`${bookUrl}&no-cors=1`)
+    await page.getByRole('button', { name: 'Open URL' }).click()
+    await expect(page.getByRole('alert')).toContainText('CORS')
+  } finally {
+    await context.setOffline(false)
+    await Promise.all([
+      new Promise<void>((resolve, reject) => app.close((error) => error ? reject(error) : resolve())),
+      new Promise<void>((resolve, reject) => remote.close((error) => error ? reject(error) : resolve())),
+    ])
+  }
+})

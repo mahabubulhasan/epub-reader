@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Library } from './components/Library'
 import { Reader } from './components/Reader'
 import { inspectBook } from './epub'
+import { fetchRemoteBook } from './remote'
 import { addBook, getBook, listBooks, markBookOpened, removeBook, removeBookmark, saveReadingPlace, saveScrollPosition, setBookPinned } from './storage'
 import type { Bookmark, OpenBook, StoredBook } from './types'
 
@@ -12,6 +13,13 @@ function message(error: unknown): string {
 type Theme = 'light' | 'dark'
 const themeKey = 'epub-reader-theme'
 
+function setAddressBookUrl(sourceUrl?: string) {
+  const address = new URL(window.location.href)
+  if (sourceUrl) address.searchParams.set('url', sourceUrl)
+  else address.searchParams.delete('url')
+  window.history.replaceState(window.history.state, '', address)
+}
+
 export default function App() {
   const [books, setBooks] = useState<StoredBook[]>([])
   const [active, setActive] = useState<{ stored: StoredBook; model: OpenBook }>()
@@ -20,6 +28,7 @@ export default function App() {
   const [theme, setTheme] = useState<Theme>('light')
   const [themeError, setThemeError] = useState('')
   const pendingPositions = useRef<Promise<void>>(Promise.resolve())
+  const initialUrlHandled = useRef(false)
 
   useEffect(() => {
     try {
@@ -49,18 +58,45 @@ export default function App() {
     return () => { active = false }
   }, [])
 
-  async function importBook(file: File) {
+  useEffect(() => {
+    if (initialUrlHandled.current) return
+    initialUrlHandled.current = true
+    const url = new URL(window.location.href).searchParams.get('url')
+    if (url !== null) void importUrl(url)
+  }, [])
+
+  async function importBook(file: Blob, name: string, sourceUrl?: string) {
+    const inspected = await inspectBook(file, name)
+    const added = await addBook({ ...inspected.stored, ...(sourceUrl ? { sourceUrl } : {}) })
+    if (!inspected.model.chapters[added.chapter]) throw new Error('The saved chapter is no longer available.')
+    const stored = await markBookOpened(added.id)
+    setBooks(await listBooks())
+    setAddressBookUrl(sourceUrl)
+    setActive({ stored, model: inspected.model })
+  }
+
+  async function importFile(file: File) {
     setBusy(true)
     setError('')
     try {
       await pendingPositions.current
-      const inspected = await inspectBook(file, file.name)
-      const added = await addBook(inspected.stored)
-      const stored = await markBookOpened(added.id)
-      setBooks(await listBooks())
-      setActive({ stored, model: inspected.model })
+      await importBook(file, file.name)
     } catch (failure) {
       setError(`Could not open this EPUB: ${message(failure)}`)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function importUrl(url: string) {
+    setBusy(true)
+    setError('')
+    try {
+      await pendingPositions.current
+      const remote = await fetchRemoteBook(url)
+      await importBook(remote.file, remote.name, remote.url)
+    } catch (failure) {
+      setError(`Could not open this EPUB URL: ${message(failure)}`)
     } finally {
       setBusy(false)
     }
@@ -78,6 +114,7 @@ export default function App() {
       if (!inspected.model.chapters[current.chapter]) throw new Error('The saved chapter is no longer available.')
       const opened = await markBookOpened(current.id)
       setBooks((books) => books.map((book) => book.id === opened.id ? opened : book))
+      setAddressBookUrl(opened.sourceUrl)
       setActive({ stored: opened, model: inspected.model })
     } catch (failure) {
       setError(`Could not open ${stored.title}: ${message(failure)}`)
@@ -159,10 +196,15 @@ export default function App() {
       .catch((failure: unknown) => setError(`Could not save your reading position: ${message(failure)}`))
   }
 
+  function showLibrary() {
+    setAddressBookUrl()
+    setActive(undefined)
+  }
+
   return (
     <div className="app" data-theme={theme}>
       <header className="app-header">
-        <button className="brand" onClick={() => setActive(undefined)} aria-label="EPUB Reader library">
+        <button className="brand" onClick={showLibrary} aria-label="EPUB Reader library">
           <span className="brand-mark" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <path d="M12 5.2c-2.5-1.7-5.2-2-8-1.2v11.8c2.8-.8 5.5-.5 8 1.2V5.2Z" />
@@ -192,11 +234,11 @@ export default function App() {
       {error && <div className="global-error" role="alert"><span>{error}</span><button onClick={() => setError('')} aria-label="Dismiss error">×</button></div>}
       {busy && <div className="busy-indicator" role="status">Working with your book…</div>}
       {active ? (
-        <Reader book={active.model} stored={active.stored} busy={busy} darkMode={theme === 'dark'} onLibrary={() => setActive(undefined)}
+        <Reader book={active.model} stored={active.stored} busy={busy} darkMode={theme === 'dark'} onLibrary={showLibrary}
           onChapter={(chapter) => { void changeChapter(chapter) }} onBookmark={saveBookmark} onRemoveBookmark={deleteBookmark}
           onPosition={savePosition} />
       ) : (
-        <Library books={books} busy={busy} onImport={(file) => { void importBook(file) }}
+        <Library books={books} busy={busy} onImport={(file) => { void importFile(file) }} onImportUrl={(url) => { void importUrl(url) }}
           onOpen={(book) => { void openBook(book) }} onRemove={(book) => { void remove(book) }}
           onTogglePin={(book) => { void togglePin(book) }} onError={setError} />
       )}

@@ -3,7 +3,7 @@ import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { expect, test } from '@playwright/test'
 
-test('allows same-origin icon connections while blocking other origins', async ({ page }) => {
+test('allows cross-origin connections for URL imports subject to CORS', async ({ page }) => {
   const html = await readFile('index.html', 'utf8')
   const icon = await readFile('public/icons/icon-512.png')
   let externalRequests = 0
@@ -12,7 +12,7 @@ test('allows same-origin icon connections while blocking other origins', async (
     const url = new URL(route.request().url())
     if (url.origin !== 'https://reader.test') {
       externalRequests++
-      await route.abort()
+      await route.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*' }, body: 'remote' })
     } else if (url.pathname === '/') {
       await route.fulfill({ contentType: 'text/html', body: html })
     } else if (url.pathname === '/icons/icon-512.png') {
@@ -25,16 +25,11 @@ test('allows same-origin icon connections while blocking other origins', async (
   await page.goto('https://reader.test/')
   const results = await page.evaluate(async () => {
     const iconResponse = await fetch('/icons/icon-512.png')
-    let crossOriginBlocked = false
-    try {
-      await fetch('https://other.test/')
-    } catch {
-      crossOriginBlocked = true
-    }
-    return { iconOk: iconResponse.ok, crossOriginBlocked }
+    const remote = await fetch('https://other.test/')
+    return { iconOk: iconResponse.ok, remoteOk: remote.ok }
   })
-  expect(results).toEqual({ iconOk: true, crossOriginBlocked: true })
-  expect(externalRequests).toBe(0)
+  expect(results).toEqual({ iconOk: true, remoteOk: true })
+  expect(externalRequests).toBe(1)
 })
 
 test('updates each deployment without reloading open pages and retains offline assets', async ({ page, context }) => {
@@ -61,6 +56,7 @@ test('updates each deployment without reloading open pages and retains offline a
     });
   `
   let version = 1
+  let noStoreRequests = 0
   const iconRequests: number[] = []
   const server = createServer((request, response) => {
     response.setHeader('Cache-Control', 'public, max-age=31536000')
@@ -71,6 +67,9 @@ test('updates each deployment without reloading open pages and retains offline a
         <link rel="stylesheet" href="./assets/app-${version}.css">
         <script defer src="./assets/app-${version}.js"></script>
         </head><body>Build ${version}</body></html>`)
+    } else if (request.url === '/reader/book.epub') {
+      noStoreRequests++
+      response.end('book')
     } else if (request.url === '/reader/sw.js') {
       response.setHeader('Content-Type', 'application/javascript')
       response.end(version === 1 ? legacyWorker : worker.replace('__BUILD_ID__', `build-${version}`))
@@ -118,6 +117,9 @@ test('updates each deployment without reloading open pages and retains offline a
       expect(iconRequests).toContain(nextVersion)
     }
     expect(await page.evaluate(() => caches.keys())).toContain('unrelated-cache')
+    await page.evaluate(async () => { await fetch('./book.epub', { cache: 'no-store' }) })
+    expect(noStoreRequests).toBe(1)
+    expect(await page.evaluate(async () => !!(await caches.match('./book.epub')))).toBe(false)
     await context.setOffline(true)
     await page.reload()
     await expect(page.locator('html')).toHaveAttribute('data-build', '3')

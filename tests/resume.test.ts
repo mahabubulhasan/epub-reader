@@ -12,6 +12,44 @@ import { inspectBook } from '../src/epub'
 afterEach(() => {
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
+  window.history.replaceState(null, '', window.location.pathname)
+})
+
+it('opens a URL link once, saves it, and reopens it offline from the library', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  const source = 'https://example.com/book.epub?token=abc&version=2'
+  const address = new URL(window.location.href)
+  address.searchParams.set('url', source)
+  window.history.replaceState(null, '', address)
+  const fetchMock = vi.fn().mockResolvedValue(new Response('epub'))
+  vi.stubGlobal('fetch', fetchMock)
+  const stored: StoredBook = { id: 'remote-resume', title: 'Remote Book', file: new Blob(['epub']), chapter: 0 }
+  const model: OpenBook = {
+    title: stored.title, sections: [{ path: 'a', content: '<p>Text</p>' }], contents: [],
+    chapters: [{ title: 'First', startSection: 0, startFragment: '', endSection: 1, endFragment: '' }],
+    resources: new Map(), styles: [], usesFallback: false, warnings: [],
+  }
+  vi.mocked(inspectBook).mockResolvedValue({ id: stored.id, stored, model })
+  const container = document.createElement('div')
+  document.body.append(container)
+  const root = createRoot(container)
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 50))
+  try {
+    act(() => root.render(createElement(StrictMode, null, createElement(App))))
+    await act(settle)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(await getBook(stored.id)).toMatchObject({ sourceUrl: source })
+    expect(container.querySelector('.book-content')?.textContent).toContain('Text')
+    act(() => container.querySelector<HTMLButtonElement>('[aria-label="EPUB Reader library"]')!.click())
+    expect(new URL(window.location.href).searchParams.has('url')).toBe(false)
+    await act(async () => { container.querySelector<HTMLButtonElement>('[aria-label="Open Remote Book"]')!.click(); await settle() })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(new URL(window.location.href).searchParams.get('url')).toBe(source)
+  } finally {
+    act(() => root.unmount())
+    container.remove()
+    await removeBook(stored.id)
+  }
 })
 
 it('reopens the last chapter and scrolled position after returning to the library', async () => {

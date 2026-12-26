@@ -35,7 +35,7 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET' || !event.request.url.startsWith(self.registration.scope)) return;
+  if (event.request.method !== 'GET' || event.request.cache === 'no-store' || !event.request.url.startsWith(self.registration.scope)) return;
 
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);

@@ -25,7 +25,7 @@ describe('library import control', () => {
         id: String(index), title: `Book ${String(index + 1).padStart(2, '0')}`,
         author: 'Other author', file: new Blob(), chapter: 0,
       }))
-      const props = { books, busy: false, onImport: vi.fn(), onError: vi.fn(), onOpen: vi.fn(), onRemove: vi.fn(), onTogglePin: vi.fn() }
+      const props = { books, busy: false, onImport: vi.fn(), onImportUrl: vi.fn(), onError: vi.fn(), onOpen: vi.fn(), onRemove: vi.fn(), onTogglePin: vi.fn() }
       const titles = () => Array.from(container.querySelectorAll('.book-title'), (element) => element.textContent)
       const search = (value: string) => {
         const input = container.querySelector<HTMLInputElement>('input[type="search"]')!
@@ -77,7 +77,7 @@ describe('library import control', () => {
         id: String(index), title: `Book ${String(index + 1).padStart(2, '0')}`,
         file: new Blob(), chapter: 0,
       }))
-      const props = { books, busy: false, onImport: vi.fn(), onError: vi.fn(), onOpen: vi.fn(), onRemove: vi.fn(), onTogglePin: vi.fn() }
+      const props = { books, busy: false, onImport: vi.fn(), onImportUrl: vi.fn(), onError: vi.fn(), onOpen: vi.fn(), onRemove: vi.fn(), onTogglePin: vi.fn() }
       const titles = () => Array.from(container.querySelectorAll('.book-title'), (element) => element.textContent)
       const select = () => container.querySelector<HTMLSelectElement>('#library-page-size')!
       const next = () => container.querySelectorAll<HTMLButtonElement>('.library-pagination button')[1]
@@ -122,7 +122,7 @@ describe('library import control', () => {
       document.body.append(container)
       let root = createRoot(container)
       const onError = vi.fn()
-      const props = { books: [], busy: false, onImport: vi.fn(), onError, onOpen: vi.fn(), onRemove: vi.fn(), onTogglePin: vi.fn() }
+      const props = { books: [], busy: false, onImport: vi.fn(), onImportUrl: vi.fn(), onError, onOpen: vi.fn(), onRemove: vi.fn(), onTogglePin: vi.fn() }
       try {
         act(() => root.render(createElement(Library, props)))
         expect(container.querySelector<HTMLSelectElement>('select')?.value).toBe('24')
@@ -154,12 +154,13 @@ describe('library import control', () => {
     const onError = vi.fn()
     try {
       act(() => root.render(createElement(Library, {
-        books: [], busy: false, onImport, onError, onOpen: vi.fn(), onRemove: vi.fn(), onTogglePin: vi.fn(),
+        books: [], busy: false, onImport, onImportUrl: vi.fn(), onError, onOpen: vi.fn(), onRemove: vi.fn(), onTogglePin: vi.fn(),
       })))
       const input = container.querySelector<HTMLInputElement>('input[type="file"]')!
       const picker = vi.spyOn(input, 'click').mockImplementation(() => {})
       const button = container.querySelector<HTMLButtonElement>('.drop-zone')!
       act(() => button.click())
+      act(() => [...container.querySelectorAll('button')].find((item) => item.textContent === 'From computer')!.click())
       expect(picker).toHaveBeenCalledOnce()
 
       const file = new File(['book'], 'sample.epub')
@@ -183,7 +184,7 @@ describe('library import control', () => {
     const onImport = vi.fn()
     try {
       act(() => root.render(createElement(Library, {
-        books: [], busy: true, onImport, onError: vi.fn(), onOpen: vi.fn(), onRemove: vi.fn(), onTogglePin: vi.fn(),
+        books: [], busy: true, onImport, onImportUrl: vi.fn(), onError: vi.fn(), onOpen: vi.fn(), onRemove: vi.fn(), onTogglePin: vi.fn(),
       })))
       const button = container.querySelector<HTMLButtonElement>('.drop-zone')!
       const drop = new Event('drop', { bubbles: true, cancelable: true })
@@ -192,6 +193,29 @@ describe('library import control', () => {
       expect(button.disabled).toBe(true)
       expect(drop.defaultPrevented).toBe(true)
       expect(onImport).not.toHaveBeenCalled()
+    } finally {
+      act(() => root.unmount())
+      container.remove()
+    }
+  })
+
+  it('offers a URL input through the source chooser', () => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+    const container = document.createElement('div')
+    document.body.append(container)
+    const root = createRoot(container)
+    const onImportUrl = vi.fn()
+    try {
+      act(() => root.render(createElement(Library, {
+        books: [], busy: false, onImport: vi.fn(), onImportUrl, onError: vi.fn(), onOpen: vi.fn(), onRemove: vi.fn(), onTogglePin: vi.fn(),
+      })))
+      act(() => container.querySelector<HTMLButtonElement>('.drop-zone')!.click())
+      act(() => [...container.querySelectorAll('button')].find((item) => item.textContent === 'From URL')!.click())
+      const input = container.querySelector<HTMLInputElement>('#epub-url')!
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
+      act(() => { setter.call(input, 'https://example.com/book.epub'); input.dispatchEvent(new Event('input', { bubbles: true })) })
+      act(() => container.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })))
+      expect(onImportUrl).toHaveBeenCalledExactlyOnceWith('https://example.com/book.epub')
     } finally {
       act(() => root.unmount())
       container.remove()
@@ -210,7 +234,7 @@ describe('library import control', () => {
     const onTogglePin = vi.fn()
     try {
       act(() => root.render(createElement(Library, {
-        books, busy: false, onImport: vi.fn(), onError: vi.fn(), onOpen: vi.fn(), onRemove: vi.fn(), onTogglePin,
+        books, busy: false, onImport: vi.fn(), onImportUrl: vi.fn(), onError: vi.fn(), onOpen: vi.fn(), onRemove: vi.fn(), onTogglePin,
       })))
       const titles = () => Array.from(container.querySelectorAll('.book-title'), (element) => element.textContent)
       expect(titles()).toHaveLength(24)

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'epub-reader-156807cf-65ed-45d0-8f4d-ac2223e82d46';
+const CACHE_NAME = 'epub-reader-b5948e4a-ecdb-4716-9945-9719056937f4';
 const APP_SHELL = './';
 const MANIFEST = './manifest.webmanifest';
 
@@ -35,7 +35,7 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET' || !event.request.url.startsWith(self.registration.scope)) return;
+  if (event.request.method !== 'GET' || event.request.cache === 'no-store' || !event.request.url.startsWith(self.registration.scope)) return;
 
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);

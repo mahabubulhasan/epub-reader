@@ -16,6 +16,22 @@ describe('local library', () => {
     expect((await listBooks()).find((item) => item.id === book.id)).toBeUndefined()
   })
 
+  it('associates a remote URL with an existing book without losing reading state', async () => {
+    const book: StoredBook = { id: 'remote-duplicate', title: 'Book', file: new Blob(['book']), chapter: 0 }
+    await addBook(book)
+    try {
+      await saveReadingPlace(book.id, 2, { id: 'one', chapter: 2, selected: 'passage', before: '', after: '' })
+      await setBookPinned(book.id, true)
+      await addBook({ ...book, sourceUrl: 'https://example.com/book.epub' })
+      expect(await getBook(book.id)).toMatchObject({
+        sourceUrl: 'https://example.com/book.epub', chapter: 2, pinned: true,
+        bookmarks: [{ id: 'one', selected: 'passage' }],
+      })
+    } finally {
+      await removeBook(book.id)
+    }
+  })
+
   it('retains existing bookmarks and removes only the chosen bookmark across reloads', async () => {
     const book: StoredBook = {
       id: 'bookmarks', title: 'Book', file: new Blob(['book']), chapter: 0,
