@@ -12,6 +12,38 @@ function message(error: unknown): string {
 
 type Theme = 'light' | 'dark'
 const themeKey = 'epub-reader-theme'
+const languageKey = 'epub-reader-translation-language'
+const translationLanguages = [
+  ['ar', 'Arabic'],
+  ['bn', 'Bangla (Bengali)'],
+  ['zh-CN', 'Chinese (Simplified)'],
+  ['zh-TW', 'Chinese (Traditional)'],
+  ['nl', 'Dutch'],
+  ['en', 'English'],
+  ['fr', 'French'],
+  ['de', 'German'],
+  ['hi', 'Hindi'],
+  ['id', 'Indonesian'],
+  ['it', 'Italian'],
+  ['ja', 'Japanese'],
+  ['ko', 'Korean'],
+  ['ms', 'Malay'],
+  ['fa', 'Persian'],
+  ['pt', 'Portuguese'],
+  ['pa', 'Punjabi'],
+  ['ru', 'Russian'],
+  ['es', 'Spanish'],
+  ['ta', 'Tamil'],
+  ['th', 'Thai'],
+  ['tr', 'Turkish'],
+  ['ur', 'Urdu'],
+  ['vi', 'Vietnamese'],
+] as const
+type TranslationLanguage = (typeof translationLanguages)[number][0]
+
+function isTranslationLanguage(value: string): value is TranslationLanguage {
+  return translationLanguages.some(([code]) => code === value)
+}
 
 function setAddressBookUrl(sourceUrl?: string) {
   const address = new URL(window.location.href)
@@ -27,6 +59,9 @@ export default function App() {
   const [error, setError] = useState('')
   const [theme, setTheme] = useState<Theme>('light')
   const [themeError, setThemeError] = useState('')
+  const [translationLanguage, setTranslationLanguage] = useState<TranslationLanguage>('bn')
+  const [languageError, setLanguageError] = useState('')
+  const settingsDialog = useRef<HTMLDialogElement>(null)
   const pendingPositions = useRef<Promise<void>>(Promise.resolve())
   const initialUrlHandled = useRef(false)
 
@@ -39,6 +74,30 @@ export default function App() {
       setThemeError(`Could not load appearance preference: ${message(failure)}`)
     }
   }, [])
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(languageKey)
+      if (saved !== null && isTranslationLanguage(saved)) setTranslationLanguage(saved)
+      else if (saved !== null) setLanguageError('The saved translation language is invalid; using Bangla.')
+    } catch (failure) {
+      setLanguageError(`Could not load translation language: ${message(failure)}`)
+    }
+  }, [])
+
+  function changeTranslationLanguage(value: string) {
+    if (!isTranslationLanguage(value)) {
+      setLanguageError('That translation language is not supported.')
+      return
+    }
+    setTranslationLanguage(value)
+    try {
+      localStorage.setItem(languageKey, value)
+      setLanguageError('')
+    } catch (failure) {
+      setLanguageError(`Could not save translation language: ${message(failure)}`)
+    }
+  }
 
   function toggleTheme() {
     const next = theme === 'light' ? 'dark' : 'light'
@@ -227,14 +286,35 @@ export default function App() {
               </svg>
             )}
           </button>
-          <span className="profile-mark" aria-hidden="true">R</span>
+          <button className="settings-toggle" type="button" aria-label="Settings" onClick={() => settingsDialog.current?.showModal()}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M10 2h4l.5 2.5 1.8.8 2.2-1.4 2.8 2.8-1.4 2.2.8 1.8 2.5.5v4l-2.5.5-.8 1.8 1.4 2.2-2.8 2.8-2.2-1.4-1.8.8-.5 2.5h-4l-.5-2.5-1.8-.8-2.2 1.4-2.8-2.8 1.4-2.2-.8-1.8-2.5-.5v-4l2.5-.5.8-1.8-1.4-2.2 2.8-2.8 2.2 1.4 1.8-.8Z" transform="translate(0 -1)" />
+            </svg>
+          </button>
         </div>
       </header>
+      <dialog ref={settingsDialog} className="settings-dialog" aria-labelledby="settings-title">
+        <div className="settings-heading">
+          <h2 id="settings-title">Settings</h2>
+          <button type="button" aria-label="Close settings" onClick={() => settingsDialog.current?.close()}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </button>
+        </div>
+        <label htmlFor="translation-language">Default translation language</label>
+        <select id="translation-language" value={translationLanguage} onChange={(event) => changeTranslationLanguage(event.target.value)}>
+          {translationLanguages.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+        </select>
+        <p>Changes are saved automatically in this browser.</p>
+        {languageError && <p className="error-message" role="alert">{languageError}</p>}
+      </dialog>
       {themeError && <div className="global-error" role="alert"><span>{themeError}</span><button onClick={() => setThemeError('')} aria-label="Dismiss appearance error">×</button></div>}
       {error && <div className="global-error" role="alert"><span>{error}</span><button onClick={() => setError('')} aria-label="Dismiss error">×</button></div>}
       {busy && <div className="busy-indicator" role="status">Working with your book…</div>}
       {active ? (
-        <Reader book={active.model} stored={active.stored} busy={busy} darkMode={theme === 'dark'} onLibrary={showLibrary}
+        <Reader book={active.model} stored={active.stored} busy={busy} darkMode={theme === 'dark'} translationLanguage={translationLanguage} onLibrary={showLibrary}
           onChapter={(chapter) => { void changeChapter(chapter) }} onBookmark={saveBookmark} onRemoveBookmark={deleteBookmark}
           onPosition={savePosition} />
       ) : (

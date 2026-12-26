@@ -34,6 +34,21 @@ test('imports a URL, saves it offline, and opens an address-bar link', async ({ 
   const bookUrl = `http://127.0.0.1:${(remote.address() as AddressInfo).port}/book.epub?version=1`
   try {
     await page.goto(appUrl)
+    const settingsButton = page.getByRole('button', { name: 'Settings' })
+    await settingsButton.click()
+    const settings = page.getByRole('dialog', { name: 'Settings' })
+    const language = settings.getByLabel('Default translation language')
+    await expect(language).toHaveValue('bn')
+    await language.selectOption('es')
+    expect(await page.evaluate(() => localStorage.getItem('epub-reader-translation-language'))).toBe('es')
+    await page.keyboard.press('Escape')
+    await expect(settings).not.toBeVisible()
+    await expect(settingsButton).toBeFocused()
+    await page.reload()
+    await settingsButton.click()
+    await expect(language).toHaveValue('es')
+    await settings.getByRole('button', { name: 'Close settings' }).click()
+
     const fileTab = page.getByRole('tab', { name: 'Open EPUB' })
     const urlTab = page.getByRole('tab', { name: 'Open from URL' })
     const importCard = page.locator('.import-card')
@@ -94,9 +109,26 @@ test('imports a URL, saves it offline, and opens an address-bar link', async ({ 
     await popup.waitForLoadState()
     const translationUrl = new URL(popup.url())
     expect(translationUrl.searchParams.get('text')?.trim()).toBe('First passage')
-    expect(translationUrl.searchParams.get('tl')).toBe('bn')
+    expect(translationUrl.searchParams.get('tl')).toBe('es')
     await expect(page.getByRole('dialog', { name: 'Translate' })).toHaveCount(0)
     await popup.close()
+
+    await settingsButton.click()
+    await language.selectOption('bn')
+    await settings.getByRole('button', { name: 'Close settings' }).click()
+    await page.locator('.book-content p').first().evaluate((element) => {
+      const range = document.createRange()
+      range.selectNodeContents(element)
+      const selection = window.getSelection()!
+      selection.removeAllRanges()
+      selection.addRange(range)
+    })
+    const banglaPopupPromise = page.waitForEvent('popup')
+    await page.getByRole('button', { name: 'Translate', exact: true }).click()
+    const banglaPopup = await banglaPopupPromise
+    await banglaPopup.waitForLoadState()
+    expect(new URL(banglaPopup.url()).searchParams.get('tl')).toBe('bn')
+    await banglaPopup.close()
 
     await page.getByRole('button', { name: 'EPUB Reader library' }).click()
     await urlTab.click()

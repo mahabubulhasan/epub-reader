@@ -58,4 +58,30 @@ describe('appearance preference', () => {
       container.remove()
     }
   })
+
+  it('reports invalid and unsaved translation language preferences', async () => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+    localStorage.setItem('epub-reader-translation-language', 'invalid')
+    const container = document.createElement('div')
+    document.body.append(container)
+    const root = createRoot(container)
+    try {
+      act(() => root.render(createElement(App)))
+      await act(() => new Promise((resolve) => setTimeout(resolve, 20)))
+      const select = container.querySelector<HTMLSelectElement>('#translation-language')!
+      expect(select.value).toBe('bn')
+      expect(container.querySelector('.settings-dialog [role="alert"]')?.textContent).toContain('invalid')
+
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('Storage unavailable') })
+      act(() => {
+        select.value = 'en'
+        select.dispatchEvent(new Event('change', { bubbles: true }))
+      })
+      expect(select.value).toBe('en')
+      expect(container.querySelector('.settings-dialog [role="alert"]')?.textContent).toContain('Could not save translation language')
+    } finally {
+      act(() => root.unmount())
+      container.remove()
+    }
+  })
 })

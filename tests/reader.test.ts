@@ -37,7 +37,7 @@ describe('chapter navigation', () => {
     document.body.append(container)
     const root = createRoot(container)
     try {
-      act(() => root.render(createElement(Reader, {
+      act(() => root.render(createElement(Reader, { translationLanguage: 'bn',
         book, stored: { id: 'book', title: 'Book', file: new Blob(), chapter: 0 }, busy: false, darkMode: false,
         onLibrary: vi.fn(), onChapter: vi.fn(), onBookmark: vi.fn(), onRemoveBookmark: vi.fn(), onPosition: vi.fn(),
       })))
@@ -95,7 +95,7 @@ describe('chapter navigation', () => {
     document.body.append(container)
     const root = createRoot(container)
     const stored: StoredBook = { id: 'book', title: 'Book', file: new Blob(), chapter: 0 }
-    const render = (chapter: number) => root.render(createElement(StrictMode, null, createElement(Reader, {
+    const render = (chapter: number) => root.render(createElement(StrictMode, null, createElement(Reader, { translationLanguage: 'bn',
       book, stored: { ...stored, chapter }, busy: false, darkMode: false,
       onLibrary: vi.fn(), onChapter: vi.fn(), onBookmark: vi.fn(), onRemoveBookmark: vi.fn(), onPosition: vi.fn(),
     })))
@@ -128,7 +128,7 @@ describe('chapter navigation', () => {
     const container = document.createElement('div')
     document.body.append(container)
     const root = createRoot(container)
-    const render = (chapter: number) => root.render(createElement(Reader, {
+    const render = (chapter: number) => root.render(createElement(Reader, { translationLanguage: 'bn',
       book: tocBook, stored: { id: 'book', title: 'Book', file: new Blob(), chapter }, busy: false, darkMode: false,
       onLibrary: vi.fn(), onChapter: vi.fn(), onBookmark: vi.fn(), onRemoveBookmark: vi.fn(), onPosition: vi.fn(),
     }))
@@ -185,7 +185,7 @@ describe('chapter navigation', () => {
       bookmarks: [{ id: 'old', chapter: 0, selected: 'First passage', before: '', after: '' }],
     }
     const onPosition = vi.fn()
-    act(() => root.render(createElement(Reader, {
+    act(() => root.render(createElement(Reader, { translationLanguage: 'bn',
       book, stored, busy: false, darkMode: false, onLibrary: vi.fn(), onChapter: vi.fn(),
       onBookmark: vi.fn(), onRemoveBookmark: vi.fn(), onPosition,
     })))
@@ -208,7 +208,7 @@ describe('chapter navigation', () => {
     const root = createRoot(container)
     const stored: StoredBook = { id: 'book', title: 'Book', file: new Blob(), chapter: 1 }
     try {
-      act(() => root.render(createElement(Reader, {
+      act(() => root.render(createElement(Reader, { translationLanguage: 'bn',
         book, stored, busy: false, darkMode: false, onLibrary: vi.fn(), onChapter: vi.fn(),
         onBookmark: vi.fn(), onRemoveBookmark: vi.fn(), onPosition,
       })))
@@ -238,7 +238,7 @@ describe('chapter navigation', () => {
       document.body.append(container)
       const root = createRoot(container)
       const stored: StoredBook = { id: 'book', title: 'Book', file: new Blob(), chapter: 0 }
-      const render = (chapter: number) => root.render(createElement(Reader, {
+      const render = (chapter: number) => root.render(createElement(Reader, { translationLanguage: 'bn',
         book, stored: { ...stored, chapter }, busy: false, darkMode: false,
         onLibrary: vi.fn(), onChapter, onBookmark: vi.fn(), onRemoveBookmark: vi.fn(), onPosition: vi.fn(),
       }))
@@ -262,7 +262,7 @@ describe('chapter navigation', () => {
     document.body.append(container)
     const root = createRoot(container)
     const stored: StoredBook = { id: 'book', title: 'Book', file: new Blob(), chapter: 0 }
-    act(() => root.render(createElement(Reader, {
+    act(() => root.render(createElement(Reader, { translationLanguage: 'bn',
       book, stored, busy: false, darkMode: false, onLibrary: vi.fn(), onChapter: vi.fn(), onBookmark: vi.fn(), onRemoveBookmark: vi.fn(), onPosition: vi.fn(),
     })))
     const button = [...container.querySelectorAll('button')].find((item) => item.textContent === 'First')
@@ -296,7 +296,7 @@ describe('chapter navigation', () => {
       const container = document.createElement('div')
       document.body.append(container)
       const root = createRoot(container)
-      const render = (chapter: number) => root.render(createElement(Reader, {
+      const render = (chapter: number) => root.render(createElement(Reader, { translationLanguage: 'bn',
         book: targetBook, stored: { ...stored, chapter }, busy: false, darkMode: false,
         onLibrary: vi.fn(), onChapter: vi.fn(), onBookmark: vi.fn(), onRemoveBookmark: vi.fn(), onPosition: vi.fn(),
       }))
@@ -337,7 +337,7 @@ describe('chapter navigation', () => {
       const container = document.createElement('div')
       document.body.append(container)
       const root = createRoot(container)
-      act(() => root.render(createElement(Reader, {
+      act(() => root.render(createElement(Reader, { translationLanguage: 'bn',
         book, stored, busy: false, darkMode: false, onLibrary: vi.fn(), onChapter, onBookmark: vi.fn(), onRemoveBookmark: vi.fn(), onPosition: vi.fn(),
       })))
 
@@ -360,7 +360,7 @@ describe('chapter navigation', () => {
     const root = createRoot(container)
     const stored: StoredBook = { id: 'book', title: 'Book', file: new Blob(), chapter: 0 }
 
-    act(() => root.render(createElement(Reader, {
+    act(() => root.render(createElement(Reader, { translationLanguage: 'bn',
       book: { ...book, styles: ['@import "https://example.invalid/style.css";'] },
       stored, busy: false, darkMode: false, onLibrary: vi.fn(), onChapter: vi.fn(), onBookmark: vi.fn(), onRemoveBookmark: vi.fn(), onPosition: vi.fn(),
     })))
@@ -381,7 +381,7 @@ describe('chapter navigation', () => {
     const root = createRoot(container)
     const styledBook = { ...book, styles: ['p { color: black; background-color: white; font-style: italic; }'] }
     const stored: StoredBook = { id: 'book', title: 'Book', file: new Blob(), chapter: 0 }
-    const render = (darkMode: boolean) => root.render(createElement(Reader, {
+    const render = (darkMode: boolean) => root.render(createElement(Reader, { translationLanguage: 'bn',
       book: styledBook, stored, busy: false, darkMode, onLibrary: vi.fn(), onChapter: vi.fn(),
       onBookmark: vi.fn(), onRemoveBookmark: vi.fn(), onPosition: vi.fn(),
     }))
@@ -416,7 +416,7 @@ describe('chapter navigation', () => {
         { id: 'second', chapter: 1, selected: 'Second passage', before: '', after: '' },
       ],
     }
-    const render = (value: StoredBook) => root.render(createElement(Reader, {
+    const render = (value: StoredBook) => root.render(createElement(Reader, { translationLanguage: 'bn',
       book, stored: value, busy: false, darkMode: false, onLibrary: vi.fn(), onChapter,
       onBookmark: vi.fn(), onRemoveBookmark: remove, onPosition: vi.fn(),
     }))
@@ -460,7 +460,7 @@ describe('chapter navigation', () => {
         { id: 'second', chapter: 9, selected: 'Another passage.', before: '', after: '' },
       ],
     }
-    const render = (value: StoredBook) => root.render(createElement(Reader, {
+    const render = (value: StoredBook) => root.render(createElement(Reader, { translationLanguage: 'bn',
       book: exportBook, stored: value, busy: false, darkMode: false, onLibrary: vi.fn(), onChapter: vi.fn(),
       onBookmark: vi.fn(), onRemoveBookmark: vi.fn(), onPosition: vi.fn(),
     }))
@@ -505,7 +505,7 @@ describe('chapter navigation', () => {
     const onBookmark = vi.fn().mockResolvedValue(undefined)
     const stored: StoredBook = { id: 'book', title: 'Book', file: new Blob(), chapter: 0 }
     try {
-      act(() => root.render(createElement(Reader, {
+      act(() => root.render(createElement(Reader, { translationLanguage: 'bn',
         book, stored, busy: false, darkMode: false, onLibrary: vi.fn(), onChapter: vi.fn(),
         onBookmark, onRemoveBookmark: vi.fn(), onPosition: vi.fn(),
       })))
@@ -544,7 +544,7 @@ describe('chapter navigation', () => {
     const onBookmark = vi.fn().mockResolvedValue(undefined)
     const stored: StoredBook = { id: 'book', title: 'Book', file: new Blob(), chapter: 0 }
     try {
-      act(() => root.render(createElement(Reader, {
+      act(() => root.render(createElement(Reader, { translationLanguage: 'bn',
         book, stored, busy: false, darkMode: false, onLibrary: vi.fn(), onChapter: vi.fn(),
         onBookmark, onRemoveBookmark: vi.fn(), onPosition: vi.fn(),
       })))
@@ -587,7 +587,7 @@ describe('chapter navigation', () => {
       id: 'book', title: 'Book', file: new Blob(), chapter: 0,
       bookmarks: [{ id: 'mark', chapter: 1, selected: 'Second passage', before: '', after: '' }],
     }
-    act(() => root.render(createElement(Reader, {
+    act(() => root.render(createElement(Reader, { translationLanguage: 'bn',
       book, stored, busy: false, darkMode: false, onLibrary: vi.fn(), onChapter: vi.fn(),
       onBookmark: vi.fn(), onRemoveBookmark: vi.fn().mockRejectedValue(new Error('Storage unavailable')), onPosition: vi.fn(),
     })))

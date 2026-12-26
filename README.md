@@ -32,9 +32,11 @@ to view, visit, or remove individual bookmarks, or copy or download all
 bookmarks for the current book as Markdown. Clipboard access requires a secure
 context and browser permission. The export is for reading or sharing, not
 restoring bookmarks. Select up to 5,000 characters and use the floating
-**Translate** button to open Google Translate in a new tab, initially set to
-detect the source language and translate to Bengali. Allow pop-ups if the tab
-does not open. The selected text is sent to Google in the URL
+**Translate** button to open Google Translate in a new tab. The source language
+is detected automatically; the target defaults to Bangla (Bengali). Use the
+header **Settings** button to choose a different target from a list of common
+languages. The choice is saved automatically in browser storage for this site.
+Allow pop-ups if the tab does not open. The selected text is sent to Google in the URL
 and may appear in browser history; translation requires an internet connection.
 Stop Read Aloud
 manually: Edge may continue past a chapter. Full view may read visual material.

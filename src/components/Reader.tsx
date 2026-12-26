@@ -8,6 +8,7 @@ interface Props {
   stored: StoredBook
   busy: boolean
   darkMode: boolean
+  translationLanguage: string
   onLibrary: () => void
   onChapter: (chapter: number) => void
   onBookmark: (bookmark: Bookmark) => Promise<void>
@@ -111,7 +112,7 @@ function ContentsList({ entries, onNavigate, chapter, level = 0, id }: {
   )
 }
 
-export function Reader({ book, stored, busy, darkMode, onLibrary, onChapter, onBookmark, onRemoveBookmark, onPosition }: Props) {
+export function Reader({ book, stored, busy, darkMode, translationLanguage, onLibrary, onChapter, onBookmark, onRemoveBookmark, onPosition }: Props) {
   const root = useRef<HTMLElement>(null)
   const [textOnly, setTextOnly] = useState(false)
   const [message, setNotice] = useState<{ text: string; autoHide: boolean } | null>(null)
@@ -280,7 +281,7 @@ export function Reader({ book, stored, busy, darkMode, onLibrary, onChapter, onB
       return
     }
     const url = new URL('https://translate.google.com/')
-    url.search = new URLSearchParams({ sl: 'auto', tl: 'bn', text, op: 'translate' }).toString()
+    url.search = new URLSearchParams({ sl: 'auto', tl: translationLanguage, text, op: 'translate' }).toString()
     setMessage('')
     window.open(url.href, '_blank', 'noopener,noreferrer')
   }
