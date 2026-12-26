@@ -78,6 +78,26 @@ test('imports a URL, saves it offline, and opens an address-bar link', async ({ 
     await expect(page.locator('.book-content')).toContainText('First passage')
     expect(new URL(page.url()).searchParams.has('url')).toBe(false)
 
+    await context.route('https://translate.google.com/**', (route) =>
+      route.fulfill({ contentType: 'text/html', body: 'Google Translate test' }),
+    )
+    await page.locator('.book-content p').first().evaluate((element) => {
+      const range = document.createRange()
+      range.selectNodeContents(element)
+      const selection = window.getSelection()!
+      selection.removeAllRanges()
+      selection.addRange(range)
+    })
+    const popupPromise = page.waitForEvent('popup')
+    await page.getByRole('button', { name: 'Translate', exact: true }).click()
+    const popup = await popupPromise
+    await popup.waitForLoadState()
+    const translationUrl = new URL(popup.url())
+    expect(translationUrl.searchParams.get('text')?.trim()).toBe('First passage')
+    expect(translationUrl.searchParams.get('tl')).toBe('bn')
+    await expect(page.getByRole('dialog', { name: 'Translate' })).toHaveCount(0)
+    await popup.close()
+
     await page.getByRole('button', { name: 'EPUB Reader library' }).click()
     await urlTab.click()
     await page.getByRole('textbox', { name: 'Open from URL' }).fill(`${bookUrl}&no-cors=1`)

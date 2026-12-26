@@ -30,6 +30,62 @@ describe('chapter navigation', () => {
     vi.unstubAllGlobals()
   })
 
+  it('opens the selected chapter text in Google Translate', () => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null)
+    const container = document.createElement('div')
+    document.body.append(container)
+    const root = createRoot(container)
+    try {
+      act(() => root.render(createElement(Reader, {
+        book, stored: { id: 'book', title: 'Book', file: new Blob(), chapter: 0 }, busy: false, darkMode: false,
+        onLibrary: vi.fn(), onChapter: vi.fn(), onBookmark: vi.fn(), onRemoveBookmark: vi.fn(), onPosition: vi.fn(),
+      })))
+      const translate = container.querySelector<HTMLButtonElement>('[aria-label="Translate"]')!
+      act(() => translate.click())
+      expect(container.textContent).toContain('Select a passage entirely within the chapter')
+      expect(open).not.toHaveBeenCalled()
+
+      const longText = document.createTextNode('x'.repeat(5001))
+      container.querySelector('.book-content')!.append(longText)
+      const longRange = document.createRange()
+      longRange.selectNodeContents(longText)
+      window.getSelection()!.removeAllRanges()
+      window.getSelection()!.addRange(longRange)
+      act(() => translate.click())
+      expect(container.textContent).toContain('Select at most 5,000 characters')
+      expect(open).not.toHaveBeenCalled()
+      longText.remove()
+
+      const text = container.querySelector('.book-content p')!.firstChild!
+      const range = document.createRange()
+      range.selectNodeContents(text)
+      const selection = window.getSelection()!
+      selection.removeAllRanges()
+      selection.addRange(range)
+      act(() => translate.click())
+      const url = new URL(open.mock.calls[0]![0] as string)
+      expect(url.origin).toBe('https://translate.google.com')
+      expect(Object.fromEntries(url.searchParams)).toEqual({ sl: 'auto', tl: 'bn', text: 'First passage', op: 'translate' })
+      expect(open).toHaveBeenCalledExactlyOnceWith(url.href, '_blank', 'noopener,noreferrer')
+      expect(container.querySelector('dialog')).toBeNull()
+
+      const outside = document.createElement('p')
+      outside.textContent = 'Outside the chapter'
+      container.append(outside)
+      range.selectNodeContents(outside)
+      selection.removeAllRanges()
+      selection.addRange(range)
+      act(() => translate.click())
+      expect(open).toHaveBeenCalledOnce()
+      outside.remove()
+      selection.removeAllRanges()
+    } finally {
+      act(() => root.unmount())
+      container.remove()
+    }
+  })
+
   it('updates the browser title for each chapter and restores it when leaving the reader', () => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
     vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
@@ -453,7 +509,7 @@ describe('chapter navigation', () => {
         book, stored, busy: false, darkMode: false, onLibrary: vi.fn(), onChapter: vi.fn(),
         onBookmark, onRemoveBookmark: vi.fn(), onPosition: vi.fn(),
       })))
-      const button = container.querySelector<HTMLButtonElement>('.bookmark-button')!
+      const button = container.querySelector<HTMLButtonElement>('[aria-label="Bookmark"]')!
       expect(button.textContent).toBe('Bookmark')
       expect(button.getAttribute('aria-label')).toBe('Bookmark')
       expect(button.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true')
@@ -496,7 +552,7 @@ describe('chapter navigation', () => {
       range.selectNodeContents(container.querySelector('.book-content p')!)
       window.getSelection()!.removeAllRanges()
       window.getSelection()!.addRange(range)
-      const button = container.querySelector<HTMLButtonElement>('.bookmark-button')!
+      const button = container.querySelector<HTMLButtonElement>('[aria-label="Bookmark"]')!
       await act(async () => button.click())
       act(() => vi.advanceTimersByTime(2800))
       await act(async () => button.click())

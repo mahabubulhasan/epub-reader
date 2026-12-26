@@ -263,6 +263,28 @@ export function Reader({ book, stored, busy, darkMode, onLibrary, onChapter, onB
     }
   }
 
+  function translate() {
+    const selection = window.getSelection()
+    if (!root.current || !selection || selection.rangeCount !== 1 || selection.isCollapsed ||
+      !root.current.contains(selection.getRangeAt(0).commonAncestorContainer)) {
+      setMessage('Select a passage entirely within the chapter before translating.')
+      return
+    }
+    const text = selection.toString().trim()
+    if (!text) {
+      setMessage('Select a passage containing text before translating.')
+      return
+    }
+    if (text.length > 5000) {
+      setMessage('Select at most 5,000 characters for Google Translate.')
+      return
+    }
+    const url = new URL('https://translate.google.com/')
+    url.search = new URLSearchParams({ sl: 'auto', tl: 'bn', text, op: 'translate' }).toString()
+    setMessage('')
+    window.open(url.href, '_blank', 'noopener,noreferrer')
+  }
+
   function showBookmark(bookmark: SavedBookmark) {
     if (bookmark.chapter !== stored.chapter) {
       pendingEntry.current = null
@@ -403,6 +425,13 @@ export function Reader({ book, stored, busy, darkMode, onLibrary, onChapter, onB
             </svg>
           </button>
         </div>}
+        <button className="bookmark-button" type="button" onMouseDown={(event) => event.preventDefault()}
+          onClick={translate} disabled={busy} aria-label="Translate">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M4 5h12M10 3v2c0 5-2 8-6 10m3-7c1 3 3 5 6 6M14 20l4-10 4 10m-7-3h6" />
+          </svg>
+          <span className="bookmark-button-label" aria-hidden="true">Translate</span>
+        </button>
         <button className="bookmark-button" type="button" onClick={() => void mark()} disabled={busy} aria-label="Bookmark">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M6 3h12v18l-6-4-6 4z" />
